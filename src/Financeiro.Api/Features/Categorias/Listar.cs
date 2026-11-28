@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Financeiro.Features.Categorias;
 
-public class Listar : EndpointWithoutRequest<Listar.FeatureResponse[]>
+public class Listar : Endpoint<Listar.FeatureRequest, Listar.FeatureResponse[]>
 {
     private readonly FinanceiroDbContext _context;
 
@@ -16,19 +16,27 @@ public class Listar : EndpointWithoutRequest<Listar.FeatureResponse[]>
         AllowAnonymous();
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(FeatureRequest request, CancellationToken ct)
     {
-        var categorias = await _context.Categorias
-            .Where(categoria => categoria.Ativa)
+        var query = _context.Categorias.AsQueryable();
+
+        if (!request.IncluirInativas)
+            query = query.Where(categoria => categoria.Ativa);
+
+        var categorias = await query
             .OrderBy(categoria => categoria.Nome)
             .Select(categoria => new FeatureResponse(
                 categoria.Id,
                 categoria.Nome,
-                categoria.CategoriaPaiId))
+                categoria.CategoriaPaiId,
+                categoria.Ativa,
+                categoria.CriadaEm))
             .ToArrayAsync(ct);
 
         await SendOkAsync(categorias, ct);
     }
 
-    public record FeatureResponse(Guid Id, string Nome, Guid? CategoriaPaiId);
+    public record FeatureRequest(bool IncluirInativas = false);
+
+    public record FeatureResponse(Guid Id, string Nome, Guid? CategoriaPaiId, bool Ativa, DateTime CriadaEm);
 }

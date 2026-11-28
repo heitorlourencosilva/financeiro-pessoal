@@ -1,0 +1,305 @@
+@page "/categorias"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Categorias</PageTitle>
+
+<section class="report-page">
+    <header class="report-header">
+        <div>
+            <h1 class="mud-typography mud-typography-h4 report-title">Categorias</h1>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Cadastre e organize as categorias e subcategorias usadas nas movimentações.</MudText>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_erro))
+    {
+        <div class="error-panel account-message" role="alert">@_erro</div>
+    }
+
+    <div class="account-create-form paper-panel">
+        <MudText Typo="Typo.h6" Class="account-form-heading">Criar categoria</MudText>
+        <MudTextField T="string" Label="Nome da categoria" @bind-Value="_novoNome" MaxLength="100"
+                      Variant="Variant.Outlined" Immediate="true" />
+        <MudSelect T="Guid?" Label="Categoria pai (opcional)" @bind-Value="_novaCategoriaPaiId" Variant="Variant.Outlined">
+            <MudSelectItem T="Guid?" Value="@((Guid?)null)">Nenhuma (categoria raiz)</MudSelectItem>
+            @foreach (var categoria in _categorias.Where(c => c.Ativa))
+            {
+                <MudSelectItem T="Guid?" Value="@((Guid?)categoria.Id)">@categoria.Nome</MudSelectItem>
+            }
+        </MudSelect>
+        <div class="form-actions">
+            <MudButton Variant="Variant.Filled" Class="action-primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="CriarCategoriaAsync" Disabled="_salvando">
+                Criar categoria
+            </MudButton>
+        </div>
+    </div>
+
+    @if (_carregando)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Dark" />
+    }
+    else
+    {
+        <MudTable Items="_categorias" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
+                  Class="paper-table" aria-label="Categorias cadastradas">
+            <HeaderContent>
+                <MudTh>Categoria</MudTh>
+                <MudTh>Categoria pai</MudTh>
+                <MudTh>Situação</MudTh>
+                <MudTh>Ações</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                @if (_categoriaEmEdicaoId == context.Id)
+                {
+                    <MudTd DataLabel="Categoria">
+                        <MudTextField T="string" Label="Nome da categoria" @bind-Value="_nomeEmEdicao" MaxLength="100"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                    </MudTd>
+                }
+                else
+                {
+                    <MudTd DataLabel="Categoria">@context.Nome</MudTd>
+                }
+                <MudTd DataLabel="Categoria pai">@NomeCategoriaPai(context.CategoriaPaiId)</MudTd>
+                <MudTd DataLabel="Situação">@(context.Ativa ? "Ativa" : "Inativa")</MudTd>
+                <MudTd DataLabel="Ações">
+                    @if (_categoriaEmEdicaoId == context.Id)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                   OnClick="@(() => RenomearAsync(context.Id))" Disabled="_salvando">
+                            Salvar
+                        </MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                   OnClick="CancelarEdicao" Disabled="_salvando">
+                            Cancelar
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                   OnClick="@(() => IniciarEdicao(context))" Disabled="_salvando">
+                            Renomear
+                        </MudButton>
+                        @if (context.Ativa)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                       OnClick="@(() => DesativarAsync(context.Id))" Disabled="_salvando">
+                                Desativar
+                            </MudButton>
+                        }
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        @if (_categorias.Length == 0 && string.IsNullOrWhiteSpace(_erro))
+        {
+            <div class="empty-state">Nenhuma categoria cadastrada. Crie uma categoria para organizar suas movimentações.</div>
+        }
+    }
+</section>
+
+@code {
+    private CategoriaItem[] _categorias = [];
+    private string _novoNome = string.Empty;
+    private Guid? _novaCategoriaPaiId;
+    private Guid? _categoriaEmEdicaoId;
+    private string _nomeEmEdicao = string.Empty;
+    private string? _erro;
+    private bool _carregando;
+    private bool _salvando;
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        _carregando = true;
+        try
+        {
+            using var client = CriarClient();
+            _categorias = await client.GetFromJsonAsync<CategoriaItem[]>("/api/categorias?incluirInativas=true") ?? [];
+        }
+        catch (Exception)
+        {
+            _erro = "Não foi possível carregar as categorias.";
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private string NomeCategoriaPai(Guid? categoriaPaiId)
+    {
+        if (!categoriaPaiId.HasValue)
+            return "—";
+
+        var pai = _categorias.FirstOrDefault(c => c.Id == categoriaPaiId.Value);
+        return pai?.Nome ?? "—";
+    }
+
+    private async Task CriarCategoriaAsync()
+    {
+        _erro = null;
+        if (string.IsNullOrWhiteSpace(_novoNome))
+        {
+            _erro = "Informe o nome da categoria.";
+            return;
+        }
+
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.PostAsJsonAsync("/api/categorias", new
+            {
+                nome = _novoNome,
+                categoriaPaiId = _novaCategoriaPaiId
+            });
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await MensagemErroAsync(resposta, "Não foi possível criar a categoria.");
+                return false;
+            }
+
+            _novoNome = string.Empty;
+            _novaCategoriaPaiId = null;
+            Snackbar.Add("Categoria criada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private void IniciarEdicao(CategoriaItem categoria)
+    {
+        _categoriaEmEdicaoId = categoria.Id;
+        _nomeEmEdicao = categoria.Nome;
+        _erro = null;
+    }
+
+    private void CancelarEdicao()
+    {
+        _categoriaEmEdicaoId = null;
+        _nomeEmEdicao = string.Empty;
+    }
+
+    private async Task RenomearAsync(Guid id)
+    {
+        _erro = null;
+        if (string.IsNullOrWhiteSpace(_nomeEmEdicao))
+        {
+            _erro = "Informe o nome da categoria.";
+            return;
+        }
+
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.PutAsJsonAsync($"/api/categorias/{id}", new { nome = _nomeEmEdicao });
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await MensagemErroAsync(resposta, "Não foi possível renomear a categoria.");
+                return false;
+            }
+
+            CancelarEdicao();
+            Snackbar.Add("Categoria renomeada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private async Task DesativarAsync(Guid id)
+    {
+        _erro = null;
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.DeleteAsync($"/api/categorias/{id}/desativar");
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await MensagemErroAsync(resposta, "Não foi possível desativar a categoria.");
+                return false;
+            }
+
+            Snackbar.Add("Categoria desativada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private async Task ExecutarAlteracaoAsync(Func<HttpClient, Task<bool>> acao)
+    {
+        _salvando = true;
+        try
+        {
+            using var client = CriarClient();
+            if (await acao(client))
+                await CarregarAsync();
+        }
+        catch (Exception)
+        {
+            _erro ??= "Não foi possível concluir a operação da categoria.";
+        }
+        finally
+        {
+            _salvando = false;
+        }
+    }
+
+    private HttpClient CriarClient()
+    {
+        var client = HttpClientFactory.CreateClient();
+        client.BaseAddress = new Uri(Navigation.BaseUri);
+        return client;
+    }
+
+    private static async Task<string> MensagemErroAsync(HttpResponseMessage resposta, string padrao)
+    {
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        var detalhe = ExtrairDetalhe(corpo);
+        return string.IsNullOrWhiteSpace(detalhe)
+            ? $"{padrao} (HTTP {(int)resposta.StatusCode})."
+            : $"{padrao} {detalhe}";
+    }
+
+    private static string? ExtrairDetalhe(string corpo)
+    {
+        if (string.IsNullOrWhiteSpace(corpo))
+            return null;
+
+        try
+        {
+            using var documento = System.Text.Json.JsonDocument.Parse(corpo);
+            var raiz = documento.RootElement;
+            foreach (var nome in new[] { "errors", "detail", "title" })
+            {
+                var propriedade = raiz.EnumerateObject()
+                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
+                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Undefined)
+                    continue;
+
+                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    var mensagens = propriedade.Value.EnumerateObject()
+                        .SelectMany(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array
+                            ? p.Value.EnumerateArray().Where(v => v.ValueKind == System.Text.Json.JsonValueKind.String)
+                                .Select(v => v.GetString())
+                            : []);
+                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
+                    if (!string.IsNullOrWhiteSpace(agrupadas))
+                        return agrupadas;
+                }
+                else if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return propriedade.Value.GetString();
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return corpo;
+        }
+
+        return corpo;
+    }
+
+    public sealed record CategoriaItem(Guid Id, string Nome, Guid? CategoriaPaiId, bool Ativa, DateTime CriadaEm);
+}
