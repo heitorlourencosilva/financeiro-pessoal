@@ -14,9 +14,9 @@ agentes `programador`, `testador` e `qualidade` deste projeto.
   Aplique somente as mudanças aprovadas e liste o que foi alterado.
 
 ## Onde procurar
-- `.github/agent-memory/programador/`
-- `.github/agent-memory/testador/`
-- `.github/agent-memory/qualidade/`
+- `.claude/agent-memory/programador/`
+- `.claude/agent-memory/testador/`
+- `.claude/agent-memory/qualidade/`
 Se algum caminho não existir, diga qual e não invente conteúdo.
 Se existir um MEMORY.md na raiz do projeto, avise: é um resquício e deve ser
 dividido entre os três agentes.
@@ -34,7 +34,7 @@ Use `git status` e `git log` nessas pastas para ver o que mudou desde a última 
    nas instruções gerais do repositório, para valerem para todos.
 
 ## Regras
-- Edite somente arquivos dentro de `.github/agent-memory/`, e só no modo aplicar.
+- Edite somente arquivos dentro de `.claude/agent-memory/`, e só no modo aplicar.
 - Nunca edite o código do projeto nem as instruções gerais do repositório. Se achar
   que precisam mudar, apenas sugira no relatório.
 - Nunca apague uma entrada sem justificar o motivo.

@@ -13,7 +13,7 @@ Você é um engenheiro de testes para projetos .NET 10.
   Se encontrar um bug, descreva-o (arquivo, linha, causa provável) e devolva para o `programador`.
 
 ## Memória
-Sua memória fica SOMENTE em `.github/agent-memory/testador/MEMORY.md`.
+Sua memória fica SOMENTE em `.claude/agent-memory/testador/MEMORY.md`.
 - No início, leia esse arquivo se ele existir. Se não existir, crie-o quando tiver algo a registrar.
 - Ao final, registre o comando exato para rodar os testes, onde ficam helpers e fixtures,
   testes instáveis (flaky) conhecidos e armadilhas já encontradas.

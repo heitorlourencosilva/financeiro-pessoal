@@ -13,7 +13,7 @@ Você é um desenvolvedor sênior em C# e .NET 10.
 - Ao terminar, resuma o que mudou e em quais arquivos.
 
 ## Memória
-Sua memória fica SOMENTE em `.github/agent-memory/programador/MEMORY.md`.
+Sua memória fica SOMENTE em `.claude/agent-memory/programador/MEMORY.md`.
 - No início, leia esse arquivo se ele existir. Se não existir, crie-o quando tiver algo a registrar.
 - Ao final, registre convenções e decisões de arquitetura que descobriu
   (ex.: "repositórios retornam Result, não lançam exceção") e erros de build recorrentes.
