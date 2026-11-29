@@ -81,7 +81,7 @@ public class Comparacao : Endpoint<ComparacaoRequest, ComparacaoResponse>
         var receitas = MontarLinhas(agregadosA, agregadosB, NaturezaTransacao.Receita, nomesCategorias);
         var despesas = MontarLinhas(agregadosA, agregadosB, NaturezaTransacao.Despesa, nomesCategorias);
 
-        await SendOkAsync(new ComparacaoResponse(
+        await Send.OkAsync(new ComparacaoResponse(
             resumoA, resumoB, receitas, despesas), ct);
     }
 

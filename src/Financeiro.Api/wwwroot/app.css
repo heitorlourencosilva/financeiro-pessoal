@@ -335,6 +335,17 @@ body {
     gap: 0.35rem;
 }
 
+.tag-create-form {
+    display: flex;
+    flex: 1 1 20rem;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.tag-create-form .mud-input-control {
+    flex: 1 1 12rem;
+}
+
 @media (max-width: 960px) {
     .main-content {
         padding: calc(var(--mud-appbar-height) + 1rem) 1rem 1.25rem;
@@ -367,6 +378,10 @@ body {
     .account-create-form,
     .classification-grid {
         grid-template-columns: 1fr;
+    }
+
+    .tag-create-form {
+        flex-basis: 100%;
     }
 
     .transaction-form .error-panel,

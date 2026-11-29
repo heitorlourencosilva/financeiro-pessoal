@@ -23,7 +23,7 @@ public class Listar : EndpointWithoutRequest<Listar.FeatureResponse[]>
             .Select(tag => new FeatureResponse(tag.Id, tag.Nome))
             .ToArrayAsync(ct);
 
-        await SendOkAsync(tags, ct);
+        await Send.OkAsync(tags, ct);
     }
 
     public record FeatureResponse(Guid Id, string Nome);

@@ -33,7 +33,7 @@ public sealed class SugerirClassificacao : EndpointWithoutRequest<SugerirClassif
 
         if (transacao is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -49,7 +49,7 @@ public sealed class SugerirClassificacao : EndpointWithoutRequest<SugerirClassif
                 sugestao.Origem,
                 sugestao.RegraId);
 
-        await SendOkAsync(response, ct);
+        await Send.OkAsync(response, ct);
     }
 
     public sealed record FeatureResponse(

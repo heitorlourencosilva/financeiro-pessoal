@@ -26,14 +26,14 @@ public class Desativar : Endpoint<Desativar.FeatureRequest, Desativar.FeatureRes
 
         if (categoria is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
         categoria.Desativar();
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(
+        await Send.OkAsync(
             new FeatureResponse(categoria.Id, categoria.Nome, categoria.CategoriaPaiId, categoria.Ativa, categoria.CriadaEm),
             ct);
     }

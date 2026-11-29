@@ -83,7 +83,7 @@ public class PorConta : Endpoint<RelatorioPorContaRequest, RelatorioPorContaResp
             linhas.Sum(l => l.TotalInvestimentos),
             linhas.Sum(l => l.SaldoPeriodo));
 
-        await SendOkAsync(new RelatorioPorContaResponse(linhas, total), ct);
+        await Send.OkAsync(new RelatorioPorContaResponse(linhas, total), ct);
     }
 }
 

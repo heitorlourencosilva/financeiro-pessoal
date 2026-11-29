@@ -27,7 +27,7 @@ public class Atualizar : Endpoint<Atualizar.FeatureRequest, Atualizar.FeatureRes
 
         if (categoria is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -35,7 +35,7 @@ public class Atualizar : Endpoint<Atualizar.FeatureRequest, Atualizar.FeatureRes
 
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(
+        await Send.OkAsync(
             new FeatureResponse(categoria.Id, categoria.Nome, categoria.CategoriaPaiId, categoria.Ativa, categoria.CriadaEm),
             ct);
     }

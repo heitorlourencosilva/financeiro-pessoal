@@ -48,6 +48,66 @@ public class OpcoesFiltrosTransacoesTests(PostgresFixture fixture) : Integration
         result!.Select(tag => tag.Nome).Should().ContainInOrder("casa", "viagem");
     }
 
+    [Fact]
+    public async Task CriarTag_ComNomeValido_RetornaOkENomeNormalizado()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var request = new { Nome = "  Viagem  " };
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/tags", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<CriarTagResponse>();
+        result.Should().NotBeNull();
+        result!.Id.Should().NotBeEmpty();
+        result.Nome.Should().Be("viagem");
+    }
+
+    [Fact]
+    public async Task CriarTag_ComNomeVazio_RetornaErroDeValidacao()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var request = new { Nome = "   " };
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/tags", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await using var assertScope = CreateAsyncScope();
+        var assertContext = assertScope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+        (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(assertContext.Tags))
+            .Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CriarTag_ComNomeDuplicadoNormalizado_RetornaConflito()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        await using (var scope = CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+            context.Tags.Add(new Tag("viagem"));
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/tags", new { Nome = "  VIAGEM  " });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        await using var assertScope = CreateAsyncScope();
+        var assertContext = assertScope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+        (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(assertContext.Tags))
+            .Should().Be(1);
+    }
+
+    public record CriarTagResponse(Guid Id, string Nome, DateTime CriadaEm);
     public record ListarCategoriaResponse(Guid Id, string Nome, Guid? CategoriaPaiId);
     public record ListarTagResponse(Guid Id, string Nome);
 }

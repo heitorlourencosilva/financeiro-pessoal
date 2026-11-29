@@ -28,14 +28,14 @@ public class Desativar : Endpoint<Desativar.FeatureRequest, Desativar.FeatureRes
 
         if (conta is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
         conta.Desativar();
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(new FeatureResponse(conta.Id, conta.Nome, conta.Tipo, conta.Instituicao, conta.Ativa, conta.CriadaEm), ct);
+        await Send.OkAsync(new FeatureResponse(conta.Id, conta.Nome, conta.Tipo, conta.Instituicao, conta.Ativa, conta.CriadaEm), ct);
     }
 
     public record FeatureRequest(Guid Id);

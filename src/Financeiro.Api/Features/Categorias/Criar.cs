@@ -32,14 +32,14 @@ public class Criar : Endpoint<Criar.FeatureRequest, Criar.FeatureResponse>
 
             if (pai is null)
             {
-                await SendNotFoundAsync(ct);
+                await Send.NotFoundAsync(ct);
                 return;
             }
 
             if (!pai.Ativa)
             {
                 AddError(r => r.CategoriaPaiId, "A categoria pai informada está inativa.");
-                await SendErrorsAsync(StatusCodes.Status400BadRequest, ct);
+                await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
                 return;
             }
         }
@@ -49,7 +49,7 @@ public class Criar : Endpoint<Criar.FeatureRequest, Criar.FeatureResponse>
         _context.Categorias.Add(categoria);
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(
+        await Send.OkAsync(
             new FeatureResponse(categoria.Id, categoria.Nome, categoria.CategoriaPaiId, categoria.Ativa, categoria.CriadaEm),
             ct);
     }

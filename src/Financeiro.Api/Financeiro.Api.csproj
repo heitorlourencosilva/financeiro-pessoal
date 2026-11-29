@@ -13,24 +13,24 @@
 
   <ItemGroup>
     <!-- API / Vertical Slice / REPR -->
-    <PackageReference Include="FastEndpoints" Version="5.*" />
-    <PackageReference Include="FastEndpoints.Swagger" Version="5.*" />
+    <PackageReference Include="FastEndpoints" Version="9.0.0" />
+    <PackageReference Include="FastEndpoints.Swagger" Version="9.0.0" />
 
     <!-- Validação -->
-    <PackageReference Include="FluentValidation" Version="11.*" />
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.*" />
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
 
     <!-- Persistência -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.4">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
 
     <!-- Blazor Server + UI -->
-    <PackageReference Include="MudBlazor" Version="7.*" />
-    <PackageReference Include="Blazor-ApexCharts" Version="7.*" />
+    <PackageReference Include="MudBlazor" Version="9.14.0" />
+    <PackageReference Include="Blazor-ApexCharts" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

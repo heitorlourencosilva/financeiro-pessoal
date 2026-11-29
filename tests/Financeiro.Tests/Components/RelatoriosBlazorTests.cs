@@ -13,85 +13,163 @@ namespace Financeiro.Tests.Components;
 public sealed class RelatoriosBlazorTests
 {
     [Fact]
-    public void Transacoes_RenderizaTituloETabela()
+    public async Task Transacoes_RenderizaTituloETabela()
     {
-        using var contexto = CriarContexto();
+        await using var contexto = CriarContexto();
 
-        var corte = contexto.RenderComponent<Transacoes>();
+        var corte = contexto.Render<Transacoes>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Lista analítica"));
     }
 
     [Fact]
-    public void RelatoriosPorConta_RenderizaTituloEResumo()
+    public async Task RelatoriosPorConta_RenderizaTituloEResumo()
     {
-        using var contexto = CriarContexto("""{"linhas":[],"total":{"contaId":"00000000-0000-0000-0000-000000000000","contaNome":"TOTAL","totalReceitas":100,"totalDespesas":40,"totalTransferencias":0,"totalInvestimentos":0,"saldoPeriodo":60}}""");
+        await using var contexto = CriarContexto("""{"linhas":[],"total":{"contaId":"00000000-0000-0000-0000-000000000000","contaNome":"TOTAL","totalReceitas":100,"totalDespesas":40,"totalTransferencias":0,"totalInvestimentos":0,"saldoPeriodo":60}}""");
 
-        var corte = contexto.RenderComponent<RelatoriosPorConta>();
+        var corte = contexto.Render<RelatoriosPorConta>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Por conta"));
     }
 
     [Fact]
-    public void RelatoriosComposicao_RenderizaTitulo()
+    public async Task RelatoriosComposicao_RenderizaTitulo()
     {
-        using var contexto = CriarContexto("""{"receitas":[],"despesas":[]}""");
+        await using var contexto = CriarContexto("""{"receitas":[],"despesas":[]}""");
 
-        var corte = contexto.RenderComponent<RelatoriosComposicao>();
+        var corte = contexto.Render<RelatoriosComposicao>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Composição"));
     }
 
     [Fact]
-    public void RelatoriosFluxoCaixa_RenderizaTitulo()
+    public async Task RelatoriosFluxoCaixa_RenderizaTitulo()
     {
-        using var contexto = CriarContexto("""{"dataInicio":"2026-11-01","dataFim":"2026-11-17","saldoInicial":0,"totalEntradas":0,"totalSaidas":0,"saldoFinal":0,"diario":[]}""");
+        await using var contexto = CriarContexto("""{"dataInicio":"2026-11-01","dataFim":"2026-11-17","saldoInicial":0,"totalEntradas":0,"totalSaidas":0,"saldoFinal":0,"diario":[]}""");
 
-        var corte = contexto.RenderComponent<RelatoriosFluxoCaixa>();
+        var corte = contexto.Render<RelatoriosFluxoCaixa>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Fluxo realizado"));
     }
 
     [Fact]
-    public void RelatoriosComparacao_RenderizaTitulo()
+    public async Task RelatoriosComparacao_RenderizaTitulo()
     {
-        using var contexto = CriarContexto("""{"periodoA":{"inicio":"2026-10-01","fim":"2026-10-31","totalReceitas":0,"totalDespesas":0,"saldo":0},"periodoB":{"inicio":"2026-11-01","fim":"2026-11-17","totalReceitas":0,"totalDespesas":0,"saldo":0},"receitas":[],"despesas":[]}""");
+        await using var contexto = CriarContexto("""{"periodoA":{"inicio":"2026-10-01","fim":"2026-10-31","totalReceitas":0,"totalDespesas":0,"saldo":0},"periodoB":{"inicio":"2026-11-01","fim":"2026-11-17","totalReceitas":0,"totalDespesas":0,"saldo":0},"receitas":[],"despesas":[]}""");
 
-        var corte = contexto.RenderComponent<RelatoriosComparacao>();
+        var corte = contexto.Render<RelatoriosComparacao>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Comparação"));
     }
 
     [Fact]
-    public void NovaTransacao_RenderizaFormulario()
+    public async Task NovaTransacao_RenderizaFormulario()
     {
-        using var contexto = CriarContexto();
+        await using var contexto = CriarContexto();
 
-        var corte = contexto.RenderComponent<NovaTransacao>();
+        var corte = contexto.Render<NovaTransacao>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Nova transação"));
     }
 
     [Fact]
-    public void RevisaoTransacoes_RenderizaFila()
+    public async Task RevisaoTransacoes_RenderizaFila()
     {
-        using var contexto = CriarContexto();
+        await using var contexto = CriarContexto();
 
-        var corte = contexto.RenderComponent<RevisaoTransacoes>();
+        var corte = contexto.Render<RevisaoTransacoes>();
 
         corte.WaitForAssertion(() =>
             corte.Markup.Should().Contain("Nenhuma transação aguarda classificação"));
     }
 
-    private static TestContext CriarContexto(string json)
+    [Fact]
+    public async Task RevisaoTransacoes_CriarTagEnviaPostESelecionaNovaTag()
     {
-        var contexto = new TestContext();
+        // Arrange
+        const string tagId = "c12a655b-0741-44b2-96a1-08214711bf8a";
+        const string categoriaId = "c22a655b-0741-44b2-96a1-08214711bf8a";
+        const string transacaoId = "b68ef6f8-d104-497b-bdc2-68ae71704594";
+        const string pendentesJson = $$"""
+            [{
+              "id":"{{transacaoId}}","data":"2026-11-20","descricao":"Compra","descricaoNormalizada":"compra",
+              "valor":12.5,"moeda":"BRL","natureza":1,"contaId":"123a655b-0741-44b2-96a1-08214711bf8a",
+              "contaNome":"Carteira","categoriaId":"{{categoriaId}}","categoriaNome":"Alimentação","contexto":0,"pessoa":0,
+              "classificada":false,"observacao":null,"importadaEm":"2026-11-20T12:00:00Z","classificadaEm":null
+            }]
+            """;
+        const string tagJson = $$"""{"id":"{{tagId}}","nome":"Viagem"}""";
+        const string categoriasJson = $$"""[{"id":"{{categoriaId}}","nome":"Alimentação","categoriaPaiId":null}]""";
+        var criada = false;
+        await using var contexto = CriarContextoComGravacao(request =>
+        {
+            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/categorias")
+                return Resposta(HttpStatusCode.OK, categoriasJson);
+            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/tags")
+                return Resposta(HttpStatusCode.OK, criada ? $"[{tagJson}]" : "[]");
+            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/transacoes/pendentes")
+                return Resposta(HttpStatusCode.OK, pendentesJson);
+            if (request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath == "/api/tags")
+            {
+                criada = true;
+                return Resposta(HttpStatusCode.OK, $$"""{"id":"{{tagId}}","nome":"Viagem","criadaEm":"2026-11-20T12:00:00Z"}""");
+            }
+
+            return Resposta(HttpStatusCode.OK, "[]");
+        });
+
+        // Act
+        var corte = contexto.Render<RevisaoTransacoes>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("compra"));
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").Single(button => button.TextContent.Contains("Classificar")).Click());
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("Nova tag"));
+        await corte.InvokeAsync(() => corte.FindAll("input[type=text]").Last().Input("Viagem"));
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").Single(button => button.TextContent.Contains("Adicionar tag")).Click());
+
+        // Assert
+        var handler = contexto.Services.GetRequiredService<RecordingHttpMessageHandler>();
+        corte.WaitForAssertion(() =>
+        {
+            handler.Requests.Should().Contain(request =>
+                request.Method == HttpMethod.Post && request.Path == "/api/tags");
+            corte.FindAll("input[type=checkbox]").Should().ContainSingle(input =>
+                input.HasAttribute("checked") && input.ParentElement!.TextContent.Contains("Viagem"));
+        });
+        var post = handler.Requests.Single(request =>
+            request.Method == HttpMethod.Post && request.Path == "/api/tags");
+        using var corpo = System.Text.Json.JsonDocument.Parse(post.Body);
+        corpo.RootElement.GetProperty("nome").GetString().Should().Be("Viagem");
+        handler.Requests.Count(request =>
+            request.Method == HttpMethod.Get && request.Path == "/api/tags").Should().Be(1);
+
+        // Act
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").Single(button => button.TextContent.Contains("Salvar classificação")).Click());
+
+        // Assert
+        corte.WaitForAssertion(() => handler.Requests.Should().Contain(request =>
+            request.Method == HttpMethod.Put &&
+            request.Path == $"/api/transacoes/{transacaoId}/classificar"));
+        var classificacao = handler.Requests.Single(request =>
+            request.Method == HttpMethod.Put &&
+            request.Path == $"/api/transacoes/{transacaoId}/classificar");
+        using var classificacaoCorpo = System.Text.Json.JsonDocument.Parse(classificacao.Body);
+        classificacaoCorpo.RootElement.GetProperty("tagIds").EnumerateArray()
+            .Select(id => id.GetString())
+            .Should().Contain(tagId);
+    }
+
+    private static BunitContext CriarContexto(string json)
+    {
+        var contexto = new BunitContext();
         contexto.JSInterop.Mode = JSRuntimeMode.Loose;
         contexto.Services.AddMudServices();
         contexto.Services.AddSingleton<IHttpClientFactory>(
@@ -99,14 +177,27 @@ public sealed class RelatoriosBlazorTests
         return contexto;
     }
 
-    private static TestContext CriarContexto()
+    private static BunitContext CriarContexto()
     {
-        var contexto = new TestContext();
+        var contexto = new BunitContext();
         contexto.JSInterop.Mode = JSRuntimeMode.Loose;
         contexto.Services.AddMudServices();
         contexto.Services.AddSingleton<IHttpClientFactory>(
             new RouteFakeHttpClientFactory());
-        contexto.RenderComponent<MudPopoverProvider>();
+        contexto.Render<MudPopoverProvider>();
+        return contexto;
+    }
+
+    private static BunitContext CriarContextoComGravacao(
+        Func<HttpRequestMessage, HttpResponseMessage> responder)
+    {
+        var contexto = new BunitContext();
+        contexto.JSInterop.Mode = JSRuntimeMode.Loose;
+        contexto.Services.AddMudServices();
+        contexto.Services.AddSingleton(new RecordingHttpMessageHandler(responder));
+        contexto.Services.AddSingleton<IHttpClientFactory, RecordingHttpClientFactory>();
+        contexto.Render<MudPopoverProvider>();
+        contexto.Render<MudSnackbarProvider>();
         return contexto;
     }
 
@@ -153,4 +244,7 @@ public sealed class RelatoriosBlazorTests
             });
         }
     }
+
+    private static HttpResponseMessage Resposta(HttpStatusCode status, string json) =>
+        new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 }

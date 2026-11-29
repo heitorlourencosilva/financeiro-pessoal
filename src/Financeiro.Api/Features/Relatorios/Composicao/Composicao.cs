@@ -75,7 +75,7 @@ public class Composicao : Endpoint<ComposicaoRequest, ComposicaoResponse>
             .OrderByDescending(l => l.Total)
             .ToList();
 
-        await SendOkAsync(new ComposicaoResponse(receitas, despesas), ct);
+        await Send.OkAsync(new ComposicaoResponse(receitas, despesas), ct);
     }
 }
 

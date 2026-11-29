@@ -33,7 +33,7 @@ public class Listar : Endpoint<Listar.FeatureRequest, Listar.FeatureResponse[]>
                 categoria.CriadaEm))
             .ToArrayAsync(ct);
 
-        await SendOkAsync(categorias, ct);
+        await Send.OkAsync(categorias, ct);
     }
 
     public record FeatureRequest(bool IncluirInativas = false);

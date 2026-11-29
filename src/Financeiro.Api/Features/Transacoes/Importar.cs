@@ -40,21 +40,21 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
         if (arquivo is null || arquivo.Length == 0)
         {
             AddError("arquivo", "Arquivo CSV é obrigatório.");
-            await SendErrorsAsync(400, ct);
+            await Send.ErrorsAsync(400, ct);
             return;
         }
 
         if (arquivo.Length > TamanhoMaximoArquivo)
         {
             AddError("arquivo", "O arquivo CSV não pode exceder 50 MiB.");
-            await SendErrorsAsync(400, ct);
+            await Send.ErrorsAsync(400, ct);
             return;
         }
 
         if (!Guid.TryParse(contaIdRaw, out var contaId))
         {
             AddError("contaId", "Conta é obrigatória e deve ser um Guid válido.");
-            await SendErrorsAsync(400, ct);
+            await Send.ErrorsAsync(400, ct);
             return;
         }
 
@@ -63,14 +63,14 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
 
         if (conta is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
         if (!conta.Ativa)
         {
             AddError("contaId", "A conta selecionada está inativa.");
-            await SendErrorsAsync(400, ct);
+            await Send.ErrorsAsync(400, ct);
             return;
         }
 
@@ -85,7 +85,7 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
         catch (FormatException ex)
         {
             AddError("arquivo", ex.Message);
-            await SendErrorsAsync(400, ct);
+            await Send.ErrorsAsync(400, ct);
             return;
         }
 
@@ -103,7 +103,7 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
 
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(new FeatureResponse(linhas.Count, Array.Empty<string>()), ct);
+        await Send.OkAsync(new FeatureResponse(linhas.Count, Array.Empty<string>()), ct);
     }
 
     public record FeatureResponse(int Importadas, IReadOnlyList<string> Erros);

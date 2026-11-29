@@ -11,7 +11,7 @@ public class PostgresCollection : ICollectionFixture<PostgresFixture>
 
 public class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:15.1")
         .WithDatabase("financeiro_test")
         .WithUsername("postgres")
         .WithPassword("postgres")

@@ -25,7 +25,7 @@ public sealed class Criar : Endpoint<Criar.FeatureRequest, RegraClassificacaoRes
             .SingleOrDefaultAsync(c => c.Id == request.CategoriaId && c.Ativa, ct);
         if (categoria is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -38,7 +38,7 @@ public sealed class Criar : Endpoint<Criar.FeatureRequest, RegraClassificacaoRes
 
         _context.RegrasClassificacaoAutomatica.Add(regra);
         await _context.SaveChangesAsync(ct);
-        await SendOkAsync(RegraClassificacaoResponse.FromRegra(regra), ct);
+        await Send.OkAsync(RegraClassificacaoResponse.FromRegra(regra), ct);
     }
 
     public sealed record FeatureRequest(

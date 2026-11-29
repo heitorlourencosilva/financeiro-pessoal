@@ -31,6 +31,6 @@ public class ListarPendentes : EndpointWithoutRequest<TransacaoResponse[]>
             .Select(t => TransacaoResponse.FromTransacao(t))
             .ToArrayAsync(ct);
 
-        await SendOkAsync(transacoes, ct);
+        await Send.OkAsync(transacoes, ct);
     }
 }

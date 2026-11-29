@@ -100,6 +100,19 @@
                             @tag.Nome
                         </label>
                     }
+                    <div class="tag-create-form">
+                        <MudTextField T="string" Label="Nova tag" @bind-Value="_novaTag" MaxLength="100"
+                                      Variant="Variant.Outlined" Immediate="true" Required="true"
+                                      Disabled="_adicionandoTag || _salvando" />
+                        <MudButton Variant="Variant.Outlined" Color="Color.Dark"
+                                   OnClick="AdicionarTagAsync" Disabled="_adicionandoTag || _salvando">
+                            Adicionar tag
+                        </MudButton>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_erroTag))
+                    {
+                        <div class="error-panel" role="alert">@_erroTag</div>
+                    }
                 </fieldset>
 
                 <div class="form-actions">
@@ -122,9 +135,12 @@
     private string _categoriaId = string.Empty;
     private string _contexto = nameof(Contexto.Pessoal);
     private string _pessoa = nameof(Pessoa.Eu);
+    private string _novaTag = string.Empty;
     private string? _erro;
+    private string? _erroTag;
     private bool _carregando;
     private bool _salvando;
+    private bool _adicionandoTag;
 
     protected override async Task OnInitializedAsync()
     {
@@ -175,12 +191,14 @@
         _pessoa = transacao.Pessoa.ToString();
         _tagIds.Clear();
         _erro = null;
+        _erroTag = null;
     }
 
     private void Fechar()
     {
         _selecionada = null;
         _tagIds.Clear();
+        _erroTag = null;
     }
 
     private void AlternarTag(Guid tagId, ChangeEventArgs args)
@@ -189,6 +207,127 @@
             _tagIds.Add(tagId);
         else
             _tagIds.Remove(tagId);
+    }
+
+    private async Task AdicionarTagAsync()
+    {
+        _erroTag = null;
+        if (string.IsNullOrWhiteSpace(_novaTag))
+        {
+            _erroTag = "Informe o nome da tag.";
+            return;
+        }
+
+        var transacaoId = _selecionada?.Id;
+        var nomeNormalizado = NormalizarNomeTag(_novaTag);
+        _adicionandoTag = true;
+        try
+        {
+            using var client = CriarClient();
+            using var resposta = await client.PostAsJsonAsync("/api/tags", new { nome = _novaTag });
+            if (resposta.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                var tags = await client.GetFromJsonAsync<TagOpcao[]>("/api/tags") ?? [];
+                _tags = tags;
+                var existente = _tags.FirstOrDefault(tag => NormalizarNomeTag(tag.Nome) == nomeNormalizado);
+                if (existente is not null)
+                {
+                    if (_selecionada?.Id == transacaoId && transacaoId is not null)
+                    {
+                        _tagIds.Add(existente.Id);
+                        _novaTag = string.Empty;
+                        Snackbar.Add("Tag existente e selecionada.", Severity.Success);
+                    }
+                    else
+                    {
+                        Snackbar.Add("A tag já existe.", Severity.Info);
+                    }
+
+                    return;
+                }
+            }
+
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erroTag = await MensagemErroTagAsync(resposta);
+                return;
+            }
+
+            var criada = await resposta.Content.ReadFromJsonAsync<TagOpcao>();
+            if (criada is null)
+            {
+                _erroTag = "A tag foi criada, mas não foi possível carregar os dados retornados.";
+                return;
+            }
+
+            if (_tags.All(tag => tag.Id != criada.Id))
+                _tags = [.. _tags, criada];
+
+            if (_selecionada?.Id == transacaoId && transacaoId is not null)
+            {
+                _tagIds.Add(criada.Id);
+                _novaTag = string.Empty;
+            }
+
+            Snackbar.Add(_selecionada?.Id == transacaoId && transacaoId is not null
+                ? "Tag criada e selecionada."
+                : "Tag criada.", Severity.Success);
+        }
+        catch (Exception)
+        {
+            _erroTag = "Não foi possível criar a tag. Verifique a conexão e tente novamente.";
+        }
+        finally
+        {
+            _adicionandoTag = false;
+        }
+    }
+
+    private static string NormalizarNomeTag(string nome) => nome.Trim().ToLowerInvariant();
+
+    private static async Task<string> MensagemErroTagAsync(HttpResponseMessage resposta)
+    {
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(corpo))
+            return $"Não foi possível criar a tag (HTTP {(int)resposta.StatusCode}).";
+
+        try
+        {
+            using var documento = System.Text.Json.JsonDocument.Parse(corpo);
+            var raiz = documento.RootElement;
+            foreach (var nome in new[] { "errors", "detail", "title" })
+            {
+                var propriedade = raiz.EnumerateObject()
+                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
+                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Undefined)
+                    continue;
+
+                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    var mensagens = propriedade.Value.EnumerateObject()
+                        .SelectMany(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array
+                            ? p.Value.EnumerateArray()
+                                .Where(v => v.ValueKind == System.Text.Json.JsonValueKind.String)
+                                .Select(v => v.GetString())
+                            : []);
+                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
+                    if (!string.IsNullOrWhiteSpace(agrupadas))
+                        return agrupadas;
+                }
+                else if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    var detalhe = propriedade.Value.GetString();
+                    if (!string.IsNullOrWhiteSpace(detalhe))
+                        return detalhe;
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return corpo;
+        }
+
+        return $"Não foi possível criar a tag (HTTP {(int)resposta.StatusCode}).";
     }
 
     private async Task ClassificarAsync()

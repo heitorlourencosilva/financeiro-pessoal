@@ -33,7 +33,7 @@ public class Criar : Endpoint<Criar.FeatureRequest, TransacaoResponse>
 
         if (conta is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -50,7 +50,7 @@ public class Criar : Endpoint<Criar.FeatureRequest, TransacaoResponse>
         _context.Transacoes.Add(transacao);
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(TransacaoResponse.FromTransacao(transacao), ct);
+        await Send.OkAsync(TransacaoResponse.FromTransacao(transacao), ct);
     }
 
     public record FeatureRequest(

@@ -32,7 +32,7 @@ public class Criar : Endpoint<Criar.FeatureRequest, Criar.FeatureResponse>
         _context.Contas.Add(conta);
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(new FeatureResponse(conta.Id, conta.Nome, conta.Tipo, conta.Instituicao, conta.Ativa, conta.CriadaEm), ct);
+        await Send.OkAsync(new FeatureResponse(conta.Id, conta.Nome, conta.Tipo, conta.Instituicao, conta.Ativa, conta.CriadaEm), ct);
     }
 
     public record FeatureRequest(string Nome, TipoConta Tipo, string? Instituicao);

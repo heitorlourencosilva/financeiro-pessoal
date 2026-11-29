@@ -28,7 +28,7 @@ public class Listar : EndpointWithoutRequest<Listar.FeatureResponse[]>
             .Select(c => new FeatureResponse(c.Id, c.Nome, c.Tipo, c.Instituicao, c.Ativa, c.CriadaEm))
             .ToArrayAsync(ct);
 
-        await SendOkAsync(contas, ct);
+        await Send.OkAsync(contas, ct);
     }
 
     public record FeatureResponse(Guid Id, string Nome, TipoConta Tipo, string? Instituicao, bool Ativa, DateTime CriadaEm);

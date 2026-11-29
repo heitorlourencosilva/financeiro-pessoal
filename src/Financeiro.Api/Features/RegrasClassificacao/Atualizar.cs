@@ -27,7 +27,7 @@ public sealed class Atualizar : Endpoint<Atualizar.FeatureRequest, RegraClassifi
 
         if (regra is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -35,7 +35,7 @@ public sealed class Atualizar : Endpoint<Atualizar.FeatureRequest, RegraClassifi
             .SingleOrDefaultAsync(c => c.Id == request.CategoriaId && c.Ativa, ct);
         if (categoria is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -48,7 +48,7 @@ public sealed class Atualizar : Endpoint<Atualizar.FeatureRequest, RegraClassifi
             request.Ativa);
 
         await _context.SaveChangesAsync(ct);
-        await SendOkAsync(RegraClassificacaoResponse.FromRegra(regra), ct);
+        await Send.OkAsync(RegraClassificacaoResponse.FromRegra(regra), ct);
     }
 
     public sealed record FeatureRequest(

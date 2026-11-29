@@ -3,6 +3,7 @@ using System.Text;
 using Bunit;
 using Financeiro.Api.Components.Pages;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -16,11 +17,11 @@ public sealed class ContasBlazorTests
     private static readonly Guid ContaId = Guid.Parse("a1111111-1111-1111-1111-111111111111");
 
     [Fact]
-    public void Contas_RenderizaFormularioEListaDeContas()
+    public async Task Contas_RenderizaFormularioEListaDeContas()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson()));
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson()));
 
-        var corte = contexto.RenderComponent<Contas>();
+        var corte = contexto.Render<Contas>();
 
         corte.WaitForAssertion(() =>
         {
@@ -37,10 +38,10 @@ public sealed class ContasBlazorTests
     }
 
     [Fact]
-    public void Contas_CriarSemNomeMostraValidacaoSemChamarEndpoint()
+    public async Task Contas_CriarSemNomeMostraValidacaoSemChamarEndpoint()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, "[]"));
-        var corte = contexto.RenderComponent<Contas>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, "[]"));
+        var corte = contexto.Render<Contas>();
 
         Botao(corte, "Criar conta").Click();
 
@@ -51,11 +52,11 @@ public sealed class ContasBlazorTests
     }
 
     [Fact]
-    public void Contas_CriarEnviaCamposCorretosEApresentaSucesso()
+    public async Task Contas_CriarEnviaCamposCorretosEApresentaSucesso()
     {
-        using var contexto = CriarContexto(request =>
+        await using var contexto = CriarContexto(request =>
             Resposta(HttpStatusCode.OK, request.Method == HttpMethod.Get ? ContasJson() : "{}"));
-        var corte = contexto.RenderComponent<Contas>();
+        var corte = contexto.Render<Contas>();
 
         corte.FindAll("input[type=text]")[0].Input("Conta nova");
         corte.FindAll("input[type=text]")[1].Change("Banco novo");
@@ -72,12 +73,12 @@ public sealed class ContasBlazorTests
     }
 
     [Fact]
-    public void Contas_FalhaAoCriarExibeDetalheDaApi()
+    public async Task Contas_FalhaAoCriarExibeDetalheDaApi()
     {
-        using var contexto = CriarContexto(request => request.Method == HttpMethod.Post
+        await using var contexto = CriarContexto(request => request.Method == HttpMethod.Post
             ? Resposta(HttpStatusCode.BadRequest, """{"detail":"Nome duplicado"}""")
             : Resposta(HttpStatusCode.OK, "[]"));
-        var corte = contexto.RenderComponent<Contas>();
+        var corte = contexto.Render<Contas>();
         corte.Find("input[type=text]").Input("Conta existente");
 
         Botao(corte, "Criar conta").Click();
@@ -89,10 +90,10 @@ public sealed class ContasBlazorTests
     }
 
     [Fact]
-    public void Contas_RenomearEnviaNomeParaEndpointDaConta()
+    public async Task Contas_RenomearEnviaNomeParaEndpointDaConta()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson()));
-        var corte = contexto.RenderComponent<Contas>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson()));
+        var corte = contexto.Render<Contas>();
 
         Botao(corte, "Renomear").Click();
         corte.FindAll("input[type=text]").Last().Input("Conta renomeada");
@@ -107,10 +108,10 @@ public sealed class ContasBlazorTests
     }
 
     [Fact]
-    public void Contas_DesativarChamaEndpointDaConta()
+    public async Task Contas_DesativarChamaEndpointDaConta()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson()));
-        var corte = contexto.RenderComponent<Contas>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson()));
+        var corte = contexto.Render<Contas>();
 
         Botao(corte, "Desativar").Click();
 
@@ -120,19 +121,20 @@ public sealed class ContasBlazorTests
                 request.Path == $"/api/contas/{ContaId}/desativar");
     }
 
-    private static TestContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
+    private static BunitContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
     {
-        var contexto = new TestContext();
+        var contexto = new BunitContext();
         contexto.JSInterop.Mode = JSRuntimeMode.Loose;
         contexto.Services.AddMudServices();
         contexto.Services.AddSingleton(new RecordingHttpMessageHandler(responder));
         contexto.Services.AddSingleton<IHttpClientFactory, RecordingHttpClientFactory>();
-        contexto.RenderComponent<MudPopoverProvider>();
-        contexto.RenderComponent<MudSnackbarProvider>();
+        contexto.Render<MudPopoverProvider>();
+        contexto.Render<MudSnackbarProvider>();
         return contexto;
     }
 
-    private static AngleSharp.Dom.IElement Botao(IRenderedFragment corte, string texto) =>
+    private static AngleSharp.Dom.IElement Botao<TComponent>(IRenderedComponent<TComponent> corte, string texto)
+        where TComponent : IComponent =>
         corte.FindAll("button").Single(button => button.TextContent.Contains(texto, StringComparison.Ordinal));
 
     private static string ContasJson() =>
@@ -149,11 +151,11 @@ public sealed class ImportarTransacoesBlazorTests
         """[{"id":"b2222222-2222-2222-2222-222222222222","nome":"Conta ativa","ativa":true},{"id":"c3333333-3333-3333-3333-333333333333","nome":"Conta inativa","ativa":false}]""";
 
     [Fact]
-    public void ImportarTransacoes_RenderizaFormularioEListaSomenteContasAtivas()
+    public async Task ImportarTransacoes_RenderizaFormularioEListaSomenteContasAtivas()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson));
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson));
 
-        var corte = contexto.RenderComponent<ImportarTransacoes>();
+        var corte = contexto.Render<ImportarTransacoes>();
 
         corte.WaitForAssertion(() =>
         {
@@ -169,10 +171,10 @@ public sealed class ImportarTransacoesBlazorTests
     }
 
     [Fact]
-    public void ImportarTransacoes_SemArquivoMostraValidacaoSemEnviar()
+    public async Task ImportarTransacoes_SemArquivoMostraValidacaoSemEnviar()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson));
-        var corte = contexto.RenderComponent<ImportarTransacoes>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson));
+        var corte = contexto.Render<ImportarTransacoes>();
 
         Botao(corte, "Importar arquivo").Click();
 
@@ -183,12 +185,12 @@ public sealed class ImportarTransacoesBlazorTests
     }
 
     [Fact]
-    public void ImportarTransacoes_EnviaMultipartComArquivoEContaEApresentaSucesso()
+    public async Task ImportarTransacoes_EnviaMultipartComArquivoEContaEApresentaSucesso()
     {
-        using var contexto = CriarContexto(_ => Resposta(
+        await using var contexto = CriarContexto(_ => Resposta(
             HttpStatusCode.OK,
             """{"importadas":2,"erros":[]}"""));
-        var corte = contexto.RenderComponent<ImportarTransacoes>();
+        var corte = contexto.Render<ImportarTransacoes>();
         corte.FindComponent<InputFile>().UploadFiles(
             InputFileContent.CreateFromText("csv-content", "movimentacoes.csv", contentType: "text/csv"));
 
@@ -208,12 +210,12 @@ public sealed class ImportarTransacoesBlazorTests
     }
 
     [Fact]
-    public void ImportarTransacoes_RespostaHttpComErroMostraDetalheEPreservaFalha()
+    public async Task ImportarTransacoes_RespostaHttpComErroMostraDetalheEPreservaFalha()
     {
-        using var contexto = CriarContexto(_ => Resposta(
+        await using var contexto = CriarContexto(_ => Resposta(
             HttpStatusCode.BadRequest,
             """{"detail":"Arquivo CSV inválido"}"""));
-        var corte = contexto.RenderComponent<ImportarTransacoes>();
+        var corte = contexto.Render<ImportarTransacoes>();
         corte.FindComponent<InputFile>().UploadFiles(
             InputFileContent.CreateFromText("conteudo", "invalido.csv", contentType: "text/csv"));
 
@@ -226,9 +228,9 @@ public sealed class ImportarTransacoesBlazorTests
         corte.Markup.Should().NotContain("importada(s) com sucesso");
     }
 
-    private static TestContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
+    private static BunitContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
     {
-        var contexto = new TestContext();
+        var contexto = new BunitContext();
         contexto.JSInterop.Mode = JSRuntimeMode.Loose;
         contexto.Services.AddMudServices();
         contexto.Services.AddSingleton(new RecordingHttpMessageHandler(request =>
@@ -236,12 +238,13 @@ public sealed class ImportarTransacoesBlazorTests
                 ? Resposta(HttpStatusCode.OK, ContasJson)
                 : responder(request)));
         contexto.Services.AddSingleton<IHttpClientFactory, RecordingHttpClientFactory>();
-        contexto.RenderComponent<MudPopoverProvider>();
-        contexto.RenderComponent<MudSnackbarProvider>();
+        contexto.Render<MudPopoverProvider>();
+        contexto.Render<MudSnackbarProvider>();
         return contexto;
     }
 
-    private static AngleSharp.Dom.IElement Botao(IRenderedFragment corte, string texto) =>
+    private static AngleSharp.Dom.IElement Botao<TComponent>(IRenderedComponent<TComponent> corte, string texto)
+        where TComponent : IComponent =>
         corte.FindAll("button").Single(button => button.TextContent.Contains(texto, StringComparison.Ordinal));
 
     private static HttpResponseMessage Resposta(HttpStatusCode status, string json) =>

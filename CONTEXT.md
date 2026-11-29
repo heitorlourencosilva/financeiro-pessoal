@@ -248,6 +248,8 @@ Projeto único. Namespaces organizam. Migração futura para múltiplos projetos
 ### Status Atual
 
 **Concluído:**
+- Atualização de dependências NuGet em 2026-11-28: FastEndpoints/FastEndpoints.Swagger 9.0.0, FluentValidation 12.2.0, EF Core/Design 10.0.15, MudBlazor 9.14.0, Blazor-ApexCharts 8.0.0, bUnit 2.15.2, FluentAssertions 8.11.0, Microsoft.NET.Test.Sdk 18.12.0, Testcontainers.PostgreSql 4.17.0, SSH.NET 2026.0.1 e xunit.runner.visualstudio 4.0.1. Migração dos endpoints existentes para `Send.OkAsync`, `Send.NotFoundAsync` e `Send.ErrorsAsync`.
+- **Compatibilidade FastEndpoints 9:** validadores do FluentValidation precisam de lifetime singleton para o resolver FastEndpoints 9; sem isso, a resolução scoped no provider raiz gerava HTTP 500 em endpoints com validação. Os logs de EF confirmam os `UPDATE`s enviados pelos endpoints; `dotnet build` passou com 0 avisos/erros.
 - Definição do projeto
 - Stack oficial
 - Modelo de domínio (Conta, Categoria, Transacao, Tag, Dinheiro, Periodo, enums)
@@ -280,6 +282,7 @@ Projeto único. Namespaces organizam. Migração futura para múltiplos projetos
 - Endpoints de opções para categorias e tags
 - Tela Blazor de criação manual de transações
 - Tela Blazor da fila de revisão, com classificação e desclassificação
+- Criação de tags diretamente na fila de revisão, com seleção imediata e proteção contra duplicidade
 - Tela Blazor de contas: criar, renomear e desativar via endpoints existentes
 - Tela Blazor de importação CSV Itaú com seleção de conta ativa e envio multipart para o endpoint existente
 - Endpoint de importação rejeita conta inativa e arquivos acima de 50 MiB
@@ -287,7 +290,7 @@ Projeto único. Namespaces organizam. Migração futura para múltiplos projetos
 - Navegação para criação, revisão, importação de transações e gestão de contas
 - Testes Bunit de criação e revisão de transações
 - 10 testes Bunit de contas/importação e testes de integração para conta inativa e arquivo acima do limite
-- **Suíte total:** 204 testes passando (incluindo testes Bunit e testes de integração)
+- **Suíte total:** 222 testes passando (incluindo testes Bunit e testes de integração)
 - Regras automáticas persistidas, CRUD (`/api/regras-classificacao`), aplicação em criação/importação e sugestão por histórico (`/api/transacoes/{Id}/sugestao-classificacao`) — backend implementado
 - 10 testes de domínio de correspondência, similaridade e validação de regra passaram
 - Testes de integração das regras executados com Docker/Testcontainers em `Features/RegrasClassificacao/RegrasClassificacaoTests.cs`; cobertura verde

@@ -25,12 +25,12 @@ public sealed class Desativar : EndpointWithoutRequest<RegraClassificacaoRespons
 
         if (regra is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
         regra.Desativar();
         await _context.SaveChangesAsync(ct);
-        await SendOkAsync(RegraClassificacaoResponse.FromRegra(regra), ct);
+        await Send.OkAsync(RegraClassificacaoResponse.FromRegra(regra), ct);
     }
 }

@@ -115,6 +115,7 @@ The data ingestion pipeline is partially implemented:
 
 ## Current State
 
+- **Atualização de dependências (2026-11-28):** FastEndpoints/FastEndpoints.Swagger 9.0.0, FluentValidation 12.2.0, EF Core e Design 10.0.15, MudBlazor 9.14.0, Blazor-ApexCharts 8.0.0; testes: bUnit 2.15.2, FluentAssertions 8.11.0, Microsoft.NET.Test.Sdk 18.12.0, Testcontainers.PostgreSql 4.17.0, SSH.NET 2026.0.1 e xunit.runner.visualstudio 4.0.1. Endpoints usam `Send.*Async`; validadores são singleton por exigência do FastEndpoints 9. `dotnet build` passou sem avisos.
 - ✅ Entities: Conta, Categoria, Transacao, Tag, RegraClassificacaoAutomatica (existing entities have domain tests)
 - ✅ Value objects: Dinheiro, Periodo (with tests)
 - ✅ Enums: NaturezaTransacao, Contexto, Pessoa, TipoConta (with tests)
@@ -142,13 +143,14 @@ The data ingestion pipeline is partially implemented:
 - ✅ Endpoints de opções para categorias e tags
 - ✅ Tela de criação manual de transações
 - ✅ Tela da fila de revisão com classificação e desclassificação
+- ✅ Criação de tags diretamente na fila de revisão, com seleção imediata e proteção contra duplicidade
 - ✅ Tela de gestão de contas (cadastro, renomeação e desativação)
 - ✅ Tela de importação CSV Itaú com seleção de conta ativa e tratamento de erro HTTP/validação
 - ✅ API de importação rejeita contas inativas e arquivos acima de 50 MiB
 - ✅ Navegação agrupada em Relatórios, Movimentações e Gestão
 - ✅ Navegação Blazor para criação, revisão, importação e gestão de contas
 - ✅ 10 testes Bunit de contas/importação e testes de integração para os limites da importação
-- ✅ Test suite: 204 testes passando (incluindo testes Bunit e integrações)
+- ✅ Test suite: 222 testes passando (incluindo testes Bunit e integrações)
 - Fase 1 do dashboard (endpoints de relatório) completa.
 - Fase 2 do dashboard (telas Blazor dos relatórios) completa.
 - Fase de filtros e drill-down da listagem de transações completa.

@@ -5,6 +5,7 @@ using Financeiro.Api.Components.Pages;
 using Financeiro.Domain.Entities;
 using Financeiro.Infrastructure.Persistence;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -19,17 +20,17 @@ public sealed class CategoriasBlazorTests
     private static readonly Guid CategoriaInativaId = Guid.Parse("c3333333-3333-3333-3333-333333333333");
 
     [Fact]
-    public void Categorias_RenderizaFormularioETabelaComHierarquiaESituacao()
+    public async Task Categorias_RenderizaFormularioETabelaComHierarquiaESituacao()
     {
         string? getPathAndQuery = null;
-        using var contexto = CriarContexto(request =>
+        await using var contexto = CriarContexto(request =>
         {
             if (request.Method == HttpMethod.Get)
                 getPathAndQuery = request.RequestUri?.PathAndQuery;
             return Resposta(HttpStatusCode.OK, CategoriasJson());
         });
 
-        var corte = contexto.RenderComponent<Categorias>();
+        var corte = contexto.Render<Categorias>();
 
         corte.WaitForAssertion(() =>
         {
@@ -57,10 +58,10 @@ public sealed class CategoriasBlazorTests
     }
 
     [Fact]
-    public void Categorias_CriarSemNomeMostraValidacaoSemChamarEndpoint()
+    public async Task Categorias_CriarSemNomeMostraValidacaoSemChamarEndpoint()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, "[]"));
-        var corte = contexto.RenderComponent<Categorias>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, "[]"));
+        var corte = contexto.Render<Categorias>();
 
         Botao(corte, "Criar categoria").Click();
 
@@ -70,11 +71,11 @@ public sealed class CategoriasBlazorTests
     }
 
     [Fact]
-    public void Categorias_CriarRaizEnviaCamposCorretosELimpaCampoAposSucesso()
+    public async Task Categorias_CriarRaizEnviaCamposCorretosELimpaCampoAposSucesso()
     {
-        using var contexto = CriarContexto(request =>
+        await using var contexto = CriarContexto(request =>
             Resposta(HttpStatusCode.OK, request.Method == HttpMethod.Get ? CategoriasJson() : "{}"));
-        var corte = contexto.RenderComponent<Categorias>();
+        var corte = contexto.Render<Categorias>();
 
         corte.Find("input[type=text]").Input("Lazer");
         Botao(corte, "Criar categoria").Click();
@@ -91,39 +92,38 @@ public sealed class CategoriasBlazorTests
     [Fact]
     public async Task Categorias_CriarComPaiEnviaCategoriaPaiIdELimpaCampoAposSucesso()
     {
-        using var contexto = CriarContexto(request =>
+        await using var contexto = CriarContexto(request =>
             Resposta(HttpStatusCode.OK, request.Method == HttpMethod.Get ? CategoriasJson() : "{}"));
-        var corte = contexto.RenderComponent<Categorias>();
+        var corte = contexto.Render<Categorias>();
 
         corte.WaitForAssertion(() => corte.Markup.Should().Contain("Alimentação"));
         var select = corte.FindComponent<MudSelect<Guid?>>();
         await corte.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(CategoriaPaiId));
 
         corte.Find("input[type=text]").Input("Padaria");
-        Botao(corte, "Criar categoria").Click();
+        await corte.InvokeAsync(() => Botao(corte, "Criar categoria").Click());
 
         var handler = contexto.Services.GetRequiredService<RecordingHttpMessageHandler>();
-        handler.Requests.Should().Contain(request =>
-            request.Method == HttpMethod.Post &&
-            request.Path == "/api/categorias" &&
-            request.Body.Contains("\"nome\":\"Padaria\"") &&
-            request.Body.Contains($"\"categoriaPaiId\":\"{CategoriaPaiId}\"")
-        );
+        corte.WaitForAssertion(() => handler.Requests.Should().Contain(request =>
+                request.Method == HttpMethod.Post &&
+                request.Path == "/api/categorias" &&
+                request.Body.Contains("\"nome\":\"Padaria\"") &&
+                request.Body.Contains($"\"categoriaPaiId\":\"{CategoriaPaiId}\"")));
         corte.WaitForAssertion(() =>
         {
             corte.Find("input[type=text]").GetAttribute("value").Should().BeEmpty();
-            select.Instance.Value.Should().BeNull();
+            select.Find("input").GetAttribute("value").Should().BeNullOrEmpty();
         });
     }
 
     [Fact]
-    public void Categorias_FalhaAoCriarExibeDetalheDaApi()
+    public async Task Categorias_FalhaAoCriarExibeDetalheDaApi()
     {
-        using var contexto = CriarContexto(request =>
+        await using var contexto = CriarContexto(request =>
             request.Method == HttpMethod.Post
                 ? Resposta(HttpStatusCode.BadRequest, "{\"detail\":\"A categoria pai informada está inativa.\"}")
                 : Resposta(HttpStatusCode.OK, "[]"));
-        var corte = contexto.RenderComponent<Categorias>();
+        var corte = contexto.Render<Categorias>();
         corte.Find("input[type=text]").Input("Subcategoria inválida");
 
         Botao(corte, "Criar categoria").Click();
@@ -135,29 +135,30 @@ public sealed class CategoriasBlazorTests
     }
 
     [Fact]
-    public void Categorias_RenomearInlineEnviaPutParaEndpointDaCategoria()
+    public async Task Categorias_RenomearInlineEnviaPutParaEndpointDaCategoria()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, CategoriasJson()));
-        var corte = contexto.RenderComponent<Categorias>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, CategoriasJson()));
+        var corte = contexto.Render<Categorias>();
 
         corte.WaitForAssertion(() => corte.Markup.Should().Contain("Alimentação"));
         corte.FindAll("button").First(b => b.TextContent.Contains("Renomear")).Click();
         corte.FindAll("input[type=text]").Last().Input("Alimentação e Mercado");
         Botao(corte, "Salvar").Click();
 
-        contexto.Services.GetRequiredResource<RecordingHttpMessageHandler>()
-            .Requests.Should().Contain(request =>
+        var pedido = contexto.Services.GetRequiredService<RecordingHttpMessageHandler>()
+            .Requests.Should().ContainSingle(request =>
                 request.Method == HttpMethod.Put &&
-                request.Path == $"/api/categorias/{CategoriaPaiId}" &&
-                request.Body.Contains("\"nome\":\"Alimentação e Mercado\""));
+                request.Path == $"/api/categorias/{CategoriaPaiId}").Subject;
+        using var corpo = System.Text.Json.JsonDocument.Parse(pedido.Body);
+        corpo.RootElement.GetProperty("nome").GetString().Should().Be("Alimentação e Mercado");
         corte.WaitForAssertion(() => corte.FindAll("button").Should().NotContain(b => b.TextContent.Contains("Salvar")));
     }
 
     [Fact]
-    public void Categorias_DesativarChamaDeleteParaEndpointDaCategoria()
+    public async Task Categorias_DesativarChamaDeleteParaEndpointDaCategoria()
     {
-        using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, CategoriasJson()));
-        var corte = contexto.RenderComponent<Categorias>();
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, CategoriasJson()));
+        var corte = contexto.Render<Categorias>();
 
         corte.WaitForAssertion(() => corte.Markup.Should().Contain("Alimentação"));
         corte.FindAll("button").First(b => b.TextContent.Contains("Desativar")).Click();
@@ -168,19 +169,20 @@ public sealed class CategoriasBlazorTests
                 request.Path == $"/api/categorias/{CategoriaPaiId}/desativar");
     }
 
-    private static TestContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
+    private static BunitContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
     {
-        var ctx = new TestContext();
+        var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddSingleton(new RecordingHttpMessageHandler(responder));
         ctx.Services.AddSingleton<IHttpClientFactory, RecordingHttpClientFactory>();
-        ctx.RenderComponent<MudPopoverProvider>();
-        ctx.RenderComponent<MudSnackbarProvider>();
+        ctx.Render<MudPopoverProvider>();
+        ctx.Render<MudSnackbarProvider>();
         return ctx;
     }
 
-    private static AngleSharp.Dom.IElement Botao(IRenderedFragment corte, string texto) =>
+    private static AngleSharp.Dom.IElement Botao<TComponent>(IRenderedComponent<TComponent> corte, string texto)
+        where TComponent : IComponent =>
         corte.FindAll("button").Single(b => b.TextContent.Contains(texto, System.StringComparison.Ordinal));
 
     private static string CategoriasJson() => $$"""

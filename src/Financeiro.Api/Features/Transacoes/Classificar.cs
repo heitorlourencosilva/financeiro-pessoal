@@ -33,7 +33,7 @@ public class Classificar : Endpoint<Classificar.FeatureRequest, TransacaoRespons
 
         if (transacao is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -42,7 +42,7 @@ public class Classificar : Endpoint<Classificar.FeatureRequest, TransacaoRespons
 
         if (categoria is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -54,7 +54,7 @@ public class Classificar : Endpoint<Classificar.FeatureRequest, TransacaoRespons
 
         if (tags.Count != tagIds.Distinct().Count())
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -62,7 +62,7 @@ public class Classificar : Endpoint<Classificar.FeatureRequest, TransacaoRespons
 
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(TransacaoResponse.FromTransacao(transacao), ct);
+        await Send.OkAsync(TransacaoResponse.FromTransacao(transacao), ct);
     }
 
     public record FeatureRequest(

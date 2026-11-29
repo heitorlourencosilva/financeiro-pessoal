@@ -25,6 +25,6 @@ public sealed class Listar : EndpointWithoutRequest<RegraClassificacaoResponse[]
             .Select(r => RegraClassificacaoResponse.FromRegra(r))
             .ToArrayAsync(ct);
 
-        await SendOkAsync(regras, ct);
+        await Send.OkAsync(regras, ct);
     }
 }

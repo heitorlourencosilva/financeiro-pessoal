@@ -31,7 +31,7 @@ public class Desclassificar : EndpointWithoutRequest<TransacaoResponse>
 
         if (transacao is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -39,6 +39,6 @@ public class Desclassificar : EndpointWithoutRequest<TransacaoResponse>
 
         await _context.SaveChangesAsync(ct);
 
-        await SendOkAsync(TransacaoResponse.FromTransacao(transacao), ct);
+        await Send.OkAsync(TransacaoResponse.FromTransacao(transacao), ct);
     }
 }

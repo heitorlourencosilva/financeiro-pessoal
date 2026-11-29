@@ -67,7 +67,7 @@ public class FluxoCaixa : Endpoint<FluxoCaixaRequest, FluxoCaixaResponse>
         var totalSaidas = movimentos.Sum(m => m.Saidas);
         var saldoFinal = saldoInicial + totalEntradas - totalSaidas;
 
-        await SendOkAsync(new FluxoCaixaResponse(
+        await Send.OkAsync(new FluxoCaixaResponse(
             inicio, fim,
             saldoInicial,
             totalEntradas,

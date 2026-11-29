@@ -4,11 +4,12 @@ using Financeiro.Domain.Entities;
 using Financeiro.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Financeiro.Tests.Features.Categorias;
 
-public class CategoriasTests(PreloadedFixture fixture) : IntegrationTestBase(fixture)
+public class CategoriasTests(PostgresFixture fixture) : IntegrationTestBase(fixture)
 {
     [Fact]
     public async Task CriarCategoriaRaiz_ValidandoSucesso()
@@ -106,7 +107,7 @@ public class CategoriasTests(PreloadedFixture fixture) : IntegrationTestBase(fix
         var request = new { nome = "Novo" };
         var response = await Client.PutAsJsonAsync($"/api/categorias/{cat.Id}", request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var updated = await context.Categorias.SingleAsync();
+        var updated = await context.Categorias.AsNoTracking().SingleAsync();
         updated.Nome.Should().Be("Novo");
     }
 
@@ -121,7 +122,7 @@ public class CategoriasTests(PreloadedFixture fixture) : IntegrationTestBase(fix
         await context.SaveChangesAsync();
         var response = await Client.DeleteAsync($"/api/categorias/{cat.Id}/desativar");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var refreshed = await context.Categorias.SingleAsync();
+        var refreshed = await context.Categorias.AsNoTracking().SingleAsync();
         refreshed.Ativa.Should().BeFalse();
     }
 

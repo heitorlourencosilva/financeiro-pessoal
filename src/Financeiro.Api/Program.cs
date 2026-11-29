@@ -30,7 +30,7 @@ builder.Services
         };
     });
 
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
 builder.Services.AddSingleton<ItauCsvParser>();
 builder.Services.AddScoped<ServicoClassificacao>();
 

@@ -30,11 +30,11 @@ public class Obter : Endpoint<Obter.FeatureRequest, TransacaoResponse>
 
         if (transacao is null)
         {
-            await SendNotFoundAsync(ct);
+            await Send.NotFoundAsync(ct);
             return;
         }
 
-        await SendOkAsync(TransacaoResponse.FromTransacao(transacao), ct);
+        await Send.OkAsync(TransacaoResponse.FromTransacao(transacao), ct);
     }
 
     public record FeatureRequest(Guid Id);
