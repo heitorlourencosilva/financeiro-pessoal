@@ -57,6 +57,7 @@ dotnet user-secrets list --project src/Financeiro.Api
 A API **não** usa `app.UseHttpsRedirection()` nem `app.UseHsts()`. O TLS é terminado por um **proxy reverso externo** (com o certificado), que fala HTTP com a API na rede interna.
 
 - **Dev local:** `dotnet run` serve HTTP puro — sem redirect.
+- **Perfil de execução:** `src/Financeiro.Api/Properties/launchSettings.json` define `Development` para o perfil padrão do projeto; `dotnet run --no-launch-profile` ignora esse perfil e usa o ambiente informado no processo (Production, se não configurado).
 - **Testes de integração:** `WebApplicationFactory` usa HTTP; a ausência de redirect evita 307 inesperados.
 - **Produção:** o proxy (ex.: nginx, Caddy, Traefik) é responsável por TLS e por redirecionar HTTP→HTTPS externamente.
 - **Consequência:** se um dia a API for exposta diretamente (sem proxy), será preciso reintroduzir `UseHttpsRedirection()` e `UseHsts()` — idealmente condicionados a `!app.Environment.IsDevelopment()`.
@@ -116,6 +117,7 @@ The data ingestion pipeline is partially implemented:
 ## Current State
 
 - **Atualização de dependências (2026-11-28):** FastEndpoints/FastEndpoints.Swagger 9.0.0, FluentValidation 12.2.0, EF Core e Design 10.0.15, MudBlazor 9.14.0, Blazor-ApexCharts 8.0.0; testes: bUnit 2.15.2, FluentAssertions 8.11.0, Microsoft.NET.Test.Sdk 18.12.0, Testcontainers.PostgreSql 4.17.0, SSH.NET 2026.0.1 e xunit.runner.visualstudio 4.0.1. Endpoints usam `Send.*Async`; validadores são singleton por exigência do FastEndpoints 9. `dotnet build` passou sem avisos.
+- **Correção visual global (2026-11-29):** `app.css` oculta o texto do `legend` dos campos outlined do MudBlazor sem remover o fieldset nem sua notch; a URL versionada da folha invalida o CSS em cache. O fieldset `.tag-picker` permanece inalterado.
 - ✅ Entities: Conta, Categoria, Transacao, Tag, RegraClassificacaoAutomatica (existing entities have domain tests)
 - ✅ Value objects: Dinheiro, Periodo (with tests)
 - ✅ Enums: NaturezaTransacao, Contexto, Pessoa, TipoConta (with tests)

@@ -23,4 +23,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Financeiro.Api\Financeiro.Api.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\src\Financeiro.Api\Properties\launchSettings.json"
+             Link="Configuration\launchSettings.json"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -16,6 +16,11 @@ body {
     color: var(--finance-ink);
 }
 
+/* Keep MudBlazor's outlined notch but suppress the duplicate label text. */
+.mud-input.mud-input-outlined > .mud-input-outlined-border > legend {
+    visibility: hidden !important;
+}
+
 .topbar {
     background: var(--finance-bg) !important;
     color: var(--finance-ink) !important;

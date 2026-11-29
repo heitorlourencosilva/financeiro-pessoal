@@ -250,6 +250,8 @@ Projeto único. Namespaces organizam. Migração futura para múltiplos projetos
 **Concluído:**
 - Atualização de dependências NuGet em 2026-11-28: FastEndpoints/FastEndpoints.Swagger 9.0.0, FluentValidation 12.2.0, EF Core/Design 10.0.15, MudBlazor 9.14.0, Blazor-ApexCharts 8.0.0, bUnit 2.15.2, FluentAssertions 8.11.0, Microsoft.NET.Test.Sdk 18.12.0, Testcontainers.PostgreSql 4.17.0, SSH.NET 2026.0.1 e xunit.runner.visualstudio 4.0.1. Migração dos endpoints existentes para `Send.OkAsync`, `Send.NotFoundAsync` e `Send.ErrorsAsync`.
 - **Compatibilidade FastEndpoints 9:** validadores do FluentValidation precisam de lifetime singleton para o resolver FastEndpoints 9; sem isso, a resolução scoped no provider raiz gerava HTTP 500 em endpoints com validação. Os logs de EF confirmam os `UPDATE`s enviados pelos endpoints; `dotnet build` passou com 0 avisos/erros.
+- **Execução local:** o perfil padrão de `src/Financeiro.Api` define `ASPNETCORE_ENVIRONMENT=Development`, necessário para carregar os static web assets do MudBlazor no `dotnet run`; `--no-launch-profile` ignora essa configuração.
+- **Formulários MudBlazor (2026-11-29):** regra global em `app.css` esconde apenas o `legend` visual dos campos outlined, preservando a borda/notch e o fieldset de tags; `App.razor` versiona a URL da folha para evitar CSS antigo em cache.
 - Definição do projeto
 - Stack oficial
 - Modelo de domínio (Conta, Categoria, Transacao, Tag, Dinheiro, Periodo, enums)
