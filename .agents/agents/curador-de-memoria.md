@@ -36,8 +36,8 @@ notas por tema dentro dessa pasta (se não achar, diga onde procurou). Use
 
 ## Regras
 - Nunca edite o código do projeto.
-- Nunca edite o `CLAUDE.md` ou o `AGENTS.md`: eles são do usuário. Se achar que
-  precisa mudar, apenas sugira no relatório.
+- Nunca edite o `AGENTS.md`: ele é do usuário. Se achar que precisa mudar,
+  apenas sugira no relatório.
 - Nunca apague uma entrada sem justificar o motivo.
 - Na dúvida entre apagar e manter, mantenha e pergunte.
 
