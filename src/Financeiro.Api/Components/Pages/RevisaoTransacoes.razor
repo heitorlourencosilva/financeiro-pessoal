@@ -73,8 +73,14 @@
                                    OnClick="Fechar" />
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(_avisoSugestao))
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Text" role="status">@_avisoSugestao</MudAlert>
+                }
+
                 <div class="classification-grid">
-                    <MudSelect T="string" Label="Categoria" @bind-Value="_categoriaId" Variant="Variant.Outlined">
+                    <MudSelect T="string" Label="Categoria" @bind-Value="_categoriaId" Variant="Variant.Outlined"
+                               ToStringFunc="NomeCategoria">
                         @foreach (var categoria in _categorias)
                         {
                             <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
@@ -142,6 +148,7 @@
     private string _novaTag = string.Empty;
     private string? _erro;
     private string? _erroTag;
+    private string? _avisoSugestao;
     private bool _carregando;
     private bool _salvando;
     private bool _adicionandoTag;
@@ -172,6 +179,7 @@
         _carregando = true;
         _erro = null;
         _selecionada = null;
+        _avisoSugestao = null;
         try
         {
             using var client = CriarClient();
@@ -188,7 +196,7 @@
         }
     }
 
-    private void Selecionar(TransacaoOpcao transacao)
+    private async Task Selecionar(TransacaoOpcao transacao)
     {
         _selecionada = transacao;
         _categoriaId = transacao.CategoriaId?.ToString() ?? string.Empty;
@@ -197,11 +205,43 @@
         _tagIds.Clear();
         _erro = null;
         _erroTag = null;
+        _avisoSugestao = null;
+
+        try
+        {
+            using var client = CriarClient();
+            using var resposta = await client.GetAsync($"/api/transacoes/{transacao.Id}/sugestao-classificacao");
+            if (!resposta.IsSuccessStatusCode)
+                return;
+
+            var sugestao = await resposta.Content.ReadFromJsonAsync<SugestaoClassificacao>();
+            if (sugestao is null || !sugestao.TemSugestao || _selecionada?.Id != transacao.Id)
+                return;
+
+            if (sugestao.CategoriaId is { } categoriaId)
+                _categoriaId = categoriaId.ToString();
+            if (sugestao.Contexto is { } contexto)
+                _contexto = ((Contexto)contexto).ToString();
+            if (sugestao.Pessoa is { } pessoa)
+                _pessoa = ((Pessoa)pessoa).ToString();
+
+            _avisoSugestao = sugestao.Origem switch
+            {
+                "RegraAutomatica" => "Sugestão da regra automática",
+                "Historico" => "Sugestão pelo histórico",
+                _ => null
+            };
+        }
+        catch (Exception)
+        {
+            // Sugestão é opcional: em falha, mantém os valores da transação.
+        }
     }
 
     private void Fechar()
     {
         _selecionada = null;
+        _avisoSugestao = null;
         _tagIds.Clear();
         _erroTag = null;
     }
@@ -287,6 +327,9 @@
             _adicionandoTag = false;
         }
     }
+
+    private string? NomeCategoria(string? id) =>
+        Guid.TryParse(id, out var guid) ? _categorias.FirstOrDefault(c => c.Id == guid)?.Nome ?? id : id;
 
     private static string NormalizarNomeTag(string nome) => nome.Trim().ToLowerInvariant();
 
@@ -468,4 +511,7 @@
         bool Classificada, string? Observacao, DateTime ImportadaEm, DateTime? ClassificadaEm);
     public sealed record CategoriaOpcao(Guid Id, string Nome, Guid? CategoriaPaiId);
     public sealed record TagOpcao(Guid Id, string Nome);
+    public sealed record SugestaoClassificacao(
+        bool TemSugestao, Guid? CategoriaId, string? CategoriaNome, int? Contexto, int? Pessoa,
+        string? Origem, Guid? RegraId);
 }
