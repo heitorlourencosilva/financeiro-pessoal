@@ -1,0 +1,280 @@
+@page "/transacoes/{Id:guid}/editar"
+@rendermode InteractiveServer
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Editar transação</PageTitle>
+
+<section class="report-page">
+    <header class="report-header">
+        <div>
+            <MudText Typo="Typo.h4" Class="report-title">Editar transação</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Corrija os dados da movimentação. A classificação atual é mantida.</MudText>
+        </div>
+    </header>
+
+    <div class="transaction-form paper-panel">
+        @if (!string.IsNullOrWhiteSpace(_erro))
+        {
+            <div class="error-panel" role="alert">@_erro</div>
+        }
+
+        @if (_carregando)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Dark" />
+        }
+        else if (_carregada)
+        {
+            <MudTextField T="string" Label="Descrição" @bind-Value="_descricao" MaxLength="200"
+                          Variant="Variant.Outlined" Immediate="true" />
+            <MudTextField T="string" Label="Data" InputType="InputType.Date" @bind-Value="_data" Immediate="true"
+                          Variant="Variant.Outlined" />
+            <MudNumericField T="decimal" Label="Valor" @bind-Value="_valor" Immediate="true" Min="0.01m"
+                             Variant="Variant.Outlined" Format="N2" Culture="@_cultura" />
+            <MudSelect T="string" Label="Natureza" @bind-Value="_natureza" Variant="Variant.Outlined">
+                @foreach (var natureza in Enum.GetNames<NaturezaTransacao>())
+                {
+                    <MudSelectItem T="string" Value="@natureza">@natureza</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="string" Label="Conta" @bind-Value="_contaId" Variant="Variant.Outlined"
+                       ToStringFunc="NomeDaConta">
+                @foreach (var conta in _contas.Where(c => c.Ativa))
+                {
+                    <MudSelectItem T="string" Value="@conta.Id.ToString()">@conta.Nome</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="string" Label="Contexto" @bind-Value="_contexto" Variant="Variant.Outlined">
+                @foreach (var contexto in Enum.GetNames<Contexto>())
+                {
+                    <MudSelectItem T="string" Value="@contexto">@contexto</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="string" Label="Pessoa" @bind-Value="_pessoa" Variant="Variant.Outlined">
+                @foreach (var pessoa in Enum.GetNames<Pessoa>())
+                {
+                    <MudSelectItem T="string" Value="@pessoa">@pessoa</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" Label="Observação" @bind-Value="_observacao" Immediate="true" Lines="2"
+                          Variant="Variant.Outlined" />
+        }
+
+        <div class="form-actions">
+            <MudButton Variant="Variant.Outlined" Color="Color.Dark" Href="/transacoes">Cancelar</MudButton>
+            @if (_carregada)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Dark" OnClick="SalvarAsync" Disabled="_salvando">
+                    @if (_salvando)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                    }
+                    Salvar alterações
+                </MudButton>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly System.Globalization.CultureInfo _cultura =
+        System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+
+    [Parameter] public Guid Id { get; set; }
+
+    private ContaOpcao[] _contas = [];
+    private string _descricao = string.Empty;
+    private string? _data;
+    private decimal _valor;
+    private string _natureza = nameof(NaturezaTransacao.Despesa);
+    private string _contaId = string.Empty;
+    private string _contexto = nameof(Contexto.Pessoal);
+    private string _pessoa = nameof(Pessoa.Eu);
+    private string? _observacao;
+    private string? _erro;
+    private bool _carregando = true;
+    private bool _carregada;
+    private bool _salvando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var client = CriarClient();
+            _contas = await client.GetFromJsonAsync<ContaOpcao[]>("/api/contas", _json) ?? [];
+
+            using var resposta = await client.GetAsync($"/api/transacoes/{Id}");
+            if (resposta.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                _erro = "Transação não encontrada.";
+                return;
+            }
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = "Não foi possível carregar a transação.";
+                return;
+            }
+
+            var transacao = await resposta.Content.ReadFromJsonAsync<TransacaoResponse>(_json);
+            if (transacao is null)
+            {
+                _erro = "Transação não encontrada.";
+                return;
+            }
+
+            _descricao = transacao.Descricao;
+            _data = transacao.Data.ToString("yyyy-MM-dd");
+            _valor = transacao.Valor;
+            _natureza = transacao.Natureza.ToString();
+            _contaId = transacao.ContaId.ToString();
+            _contexto = transacao.Contexto.ToString();
+            _pessoa = transacao.Pessoa.ToString();
+            _observacao = transacao.Observacao;
+            _carregada = true;
+        }
+        catch (Exception)
+        {
+            _erro = "Não foi possível carregar a transação.";
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private string NomeDaConta(string? id) =>
+        _contas.FirstOrDefault(c => c.Id.ToString() == id)?.Nome ?? id ?? string.Empty;
+
+    private async Task SalvarAsync()
+    {
+        _erro = null;
+
+        if (string.IsNullOrWhiteSpace(_descricao))
+        {
+            _erro = "Informe a descrição da transação.";
+            return;
+        }
+        if (!DateOnly.TryParse(_data, out var data))
+        {
+            _erro = "Informe uma data válida.";
+            return;
+        }
+        if (_valor <= 0m)
+        {
+            _erro = "O valor deve ser maior que zero.";
+            return;
+        }
+        if (!Guid.TryParse(_contaId, out var contaId))
+        {
+            _erro = "Selecione uma conta.";
+            return;
+        }
+
+        _salvando = true;
+        try
+        {
+            var payload = new
+            {
+                data,
+                descricao = _descricao,
+                valor = _valor,
+                natureza = Enum.Parse<NaturezaTransacao>(_natureza),
+                contaId,
+                contexto = Enum.Parse<Contexto>(_contexto),
+                pessoa = Enum.Parse<Pessoa>(_pessoa),
+                observacao = _observacao
+            };
+
+            using var client = CriarClient();
+            using var resposta = await client.PutAsJsonAsync($"/api/transacoes/{Id}", payload);
+            if (!resposta.IsSuccessStatusCode)
+            {
+                var detalhe = ExtrairDetalhe(await resposta.Content.ReadAsStringAsync());
+                _erro = string.IsNullOrWhiteSpace(detalhe)
+                    ? $"Não foi possível atualizar a transação (HTTP {(int)resposta.StatusCode})."
+                    : $"Não foi possível atualizar a transação. {detalhe}";
+                return;
+            }
+
+            Snackbar.Add("Transação atualizada.", Severity.Success);
+            Navigation.NavigateTo("/transacoes");
+        }
+        catch (Exception)
+        {
+            _erro = "Não foi possível atualizar a transação.";
+        }
+        finally
+        {
+            _salvando = false;
+        }
+    }
+
+    private static string? ExtrairDetalhe(string corpo)
+    {
+        if (string.IsNullOrWhiteSpace(corpo))
+            return null;
+
+        try
+        {
+            using var documento = JsonDocument.Parse(corpo);
+            var raiz = documento.RootElement;
+            foreach (var nome in new[] { "errors", "detail", "title" })
+            {
+                var propriedade = raiz.EnumerateObject()
+                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
+                if (propriedade.Value.ValueKind == JsonValueKind.Undefined)
+                    continue;
+
+                if (propriedade.Value.ValueKind == JsonValueKind.Object)
+                {
+                    var mensagens = propriedade.Value.EnumerateObject()
+                        .SelectMany(p => p.Value.ValueKind == JsonValueKind.Array
+                            ? p.Value.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String)
+                                .Select(v => v.GetString())
+                            : []);
+                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
+                    if (!string.IsNullOrWhiteSpace(agrupadas))
+                        return agrupadas;
+                }
+                else if (propriedade.Value.ValueKind == JsonValueKind.String)
+                {
+                    return propriedade.Value.GetString();
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            return corpo;
+        }
+
+        return corpo;
+    }
+
+    private HttpClient CriarClient()
+    {
+        var client = HttpClientFactory.CreateClient();
+        client.BaseAddress = new Uri(Navigation.BaseUri);
+        return client;
+    }
+
+    public sealed record ContaOpcao(Guid Id, string Nome, TipoConta Tipo, string? Instituicao, bool Ativa, DateTime CriadaEm);
+
+    public sealed record TransacaoResponse(
+        Guid Id,
+        DateOnly Data,
+        string Descricao,
+        decimal Valor,
+        NaturezaTransacao Natureza,
+        Guid ContaId,
+        Contexto Contexto,
+        Pessoa Pessoa,
+        string? Observacao);
+}

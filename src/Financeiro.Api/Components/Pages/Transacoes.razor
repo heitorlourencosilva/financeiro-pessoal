@@ -84,6 +84,8 @@
                 <MudTd DataLabel="Ação">
                     <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
                                OnClick="@(() => SelecionarTransacao(context))">Detalhes</MudButton>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Color="Color.Dark" Size="Size.Small"
+                                   aria-label="Editar transação" Href="@($"/transacoes/{context.Id}/editar")" />
                     <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small"
                                    aria-label="Excluir transação" Disabled="_excluindo"
                                    OnClick="@(() => ExcluirAsync(context))" />

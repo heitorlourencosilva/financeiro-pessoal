@@ -39,6 +39,21 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - Gestão de contas (criar, renomear, desativar) e de categorias.
 - Importação CSV Itaú com seleção de conta ativa e tratamento de erro HTTP/validação.
 - Navegação agrupada em Relatórios, Movimentações e Gestão.
+- 2026-12-09 — Tela de regras de classificação (`/regras-classificacao`: criar, editar descrição, desativar) no grupo Gestão (D-021).
+- 2026-12-09 — Fila de revisão busca a sugestão (regra automática ou histórico) ao abrir o painel e pré-preenche
+  categoria/contexto/pessoa, com aviso da origem; nada é salvo sem confirmação (D-021).
+- 2026-12-09 — Edição de transação (`/transacoes/{id}/editar`) a partir da listagem; categoria fica com a classificação.
+
+### Pendências da revisão (2026-12-09, não bloqueantes)
+- Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; não há como reativar regra inativa
+  (confirmar se é intencional); duplicação do tratamento de erro HTTP com `Categorias.razor` (extrair helper).
+- Revisão: sugestão atrasada pode sobrescrever escolha já feita pelo usuário; `MudAlert` pode renderizar `role="alert"`
+  apesar de `role="status"`; `catch (Exception)` sem log; faltam testes de corrida e de exceção de rede.
+- Edição de transação: erro sem `errors`/`detail`/`title` mostra o corpo bruto; `Immediate` no campo Valor (N2 pt-BR)
+  pode reformatar durante a digitação; carga só em `OnInitializedAsync`; conta inativa da transação some do select;
+  formulário duplicado com `NovaTransacao.razor` (extrair `TransacaoForm`); testes com asserção condicional e sem
+  cobertura de 500 na carga, valor ≤ 0 e duplo clique.
+- Testes de componente: helpers de MudSelect/popover repetidos entre classes (extrair base comum).
 
 ### Testes
 - Domínio, integração (inclui regras de classificação, com Docker), bUnit dos componentes e configuração (`LaunchSettingsTests`).
