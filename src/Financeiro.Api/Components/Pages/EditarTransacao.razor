@@ -32,7 +32,7 @@
                           Variant="Variant.Outlined" Immediate="true" />
             <MudTextField T="string" Label="Data" InputType="InputType.Date" @bind-Value="_data" Immediate="true"
                           Variant="Variant.Outlined" />
-            <MudNumericField T="decimal" Label="Valor" @bind-Value="_valor" Immediate="true" Min="0.01m"
+            <MudNumericField T="decimal" Label="Valor" @bind-Value="_valor" Immediate="true"
                              Variant="Variant.Outlined" Format="N2" Culture="@_cultura" />
             <MudSelect T="string" Label="Natureza" ToStringFunc="@(v => Enum.TryParse<NaturezaTransacao>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_natureza" Variant="Variant.Outlined">
                 @foreach (var natureza in Enum.GetNames<NaturezaTransacao>())
@@ -42,9 +42,9 @@
             </MudSelect>
             <MudSelect T="string" Label="Conta" @bind-Value="_contaId" Variant="Variant.Outlined"
                        ToStringFunc="NomeDaConta">
-                @foreach (var conta in _contas.Where(c => c.Ativa))
+                @foreach (var conta in _contas.Where(c => c.Ativa || c.Id.ToString() == _contaOriginalId))
                 {
-                    <MudSelectItem T="string" Value="@conta.Id.ToString()">@conta.Nome</MudSelectItem>
+                    <MudSelectItem T="string" Value="@conta.Id.ToString()">@RotuloConta(conta)</MudSelectItem>
                 }
             </MudSelect>
             <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_contexto" Variant="Variant.Outlined">
@@ -96,6 +96,7 @@
     private decimal _valor;
     private string _natureza = nameof(NaturezaTransacao.Despesa);
     private string _contaId = string.Empty;
+    private string _contaOriginalId = string.Empty;
     private string _contexto = nameof(Contexto.Pessoal);
     private string _pessoa = nameof(Pessoa.Eu);
     private string? _observacao;
@@ -135,6 +136,7 @@
             _valor = transacao.Valor;
             _natureza = transacao.Natureza.ToString();
             _contaId = transacao.ContaId.ToString();
+            _contaOriginalId = _contaId;
             _contexto = transacao.Contexto.ToString();
             _pessoa = transacao.Pessoa.ToString();
             _observacao = transacao.Observacao;
@@ -150,8 +152,16 @@
         }
     }
 
-    private string NomeDaConta(string? id) =>
-        _contas.FirstOrDefault(c => c.Id.ToString() == id)?.Nome ?? id ?? string.Empty;
+    private string NomeDaConta(string? id)
+    {
+        var conta = _contas.FirstOrDefault(c => c.Id.ToString() == id);
+        if (conta is null)
+            return id ?? string.Empty;
+        return RotuloConta(conta);
+    }
+
+    private static string RotuloConta(ContaOpcao conta) =>
+        conta.Ativa ? conta.Nome : $"{conta.Nome} (inativa)";
 
     private async Task SalvarAsync()
     {

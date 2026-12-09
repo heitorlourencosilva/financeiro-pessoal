@@ -33,3 +33,4 @@
 | D-026 | 2026-12-09 | Sugestão por histórico (D-021) também vale para descrição de um termo só quando for idêntica a uma já classificada (ex.: "DROGASIL"); termos genéricos (PIX, TED, DOC, TRANSF, BOLETO) continuam sem sugestão |
 | D-027 | 2026-12-09 | A listagem de Transações é paginada com 50 itens por página |
 | D-028 | 2026-12-09 | O extrato do Itaú chega como `.txt` (mesmo conteúdo do CSV, sem linha de cabeçalho); a importação aceita `.csv` e `.txt` |
+| D-029 | 2026-12-09 | Regra de classificação desativada pode ser reativada pela tela de Regras |

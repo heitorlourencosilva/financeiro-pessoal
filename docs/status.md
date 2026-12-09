@@ -83,6 +83,10 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   foco de teclado visível (anel verde em botões/links; campos usam o sublinhado do MudBlazor).
 - 2026-12-09 — D-026: descrição de um termo idêntica a uma classificada recebe sugestão por histórico (exceto
   PIX/TED/DOC/TRANSF/BOLETO). D-027: Transações paginada no cliente, 50 por página. D-028: importação aceita `.txt`.
+- 2026-12-09 — Edição de transação: apagar o Valor não vira mais "0,01" nem emenda dígitos (sem `Min` no campo;
+  valor ≤ 0 continua barrado no Salvar); conta inativa da transação aparece no select como "{Nome} (inativa)".
+  Revisão: sugestão que chega depois só preenche categoria/contexto/pessoa ainda não tocados pelo usuário, e
+  resposta de seleção anterior é descartada.
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
 - Período: `ParseData` repetido em Composição, Por conta e Transações, e a checagem início > fim repetida em
@@ -90,21 +94,20 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - Paginação de Transações: os botões do paginador do MudBlazor têm aria-label em inglês ("Next page" etc.);
   a paginação é no cliente (a API ainda devolve tudo do período).
 - Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
-- Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; não há como reativar regra inativa
-  (confirmar se é intencional).
-- Revisão: sugestão atrasada pode sobrescrever escolha já feita pelo usuário; `MudAlert` pode renderizar `role="alert"`
-  apesar de `role="status"`; `catch (Exception)` sem log; faltam testes de corrida e de exceção de rede.
-- Edição de transação: `Immediate` no campo Valor (N2 pt-BR)
-  pode reformatar durante a digitação; carga só em `OnInitializedAsync`; conta inativa da transação some do select;
-  formulário duplicado com `NovaTransacao.razor` (extrair `TransacaoForm`); testes com asserção condicional e sem
-  cobertura de 500 na carga, valor ≤ 0 e duplo clique.
-- Testes de componente: helpers de MudSelect/popover repetidos entre classes (extrair base comum).
+- Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; falta "Reativar" (D-029).
+- Revisão: sugestão que chega depois de fechar o painel ainda altera os campos (guard por geração não é
+  incrementado em `Fechar`/`CarregarAsync`); `MudAlert` pode renderizar `role="alert"` apesar de `role="status"`; `catch (Exception)` sem log; falta
+  teste de exceção de rede.
+- Edição de transação: carga só em `OnInitializedAsync`; formulário duplicado com `NovaTransacao.razor` (extrair
+  `TransacaoForm`); sem cobertura de 500 na carga e duplo clique.
+- Testes de componente: helpers de MudSelect/popover e `GatedHandler` repetidos entre classes (extrair base comum);
+  `SpinWait.SpinUntil` bloqueante e `AguardarRenderAssentar` heurístico em `CorrecoesAvaliacaoBlazorTests`.
 - Painel da revisão: linha selecionada sem `aria-current` (MudTable só oferece `RowClassFunc`); título da página é
   `<h4>` manual com classes do MudText (precisa de `@ref`/`tabindex`); teste de retorno de foco só garante que o
   alvo não é o painel; falta teste de "fechar e reabrir" em sequência.
 - Tema: cores duplicadas em `MainLayout` (C#) e `app.css` (`--finance-*`); `Tertiary #bd654f` não serve para texto
   (3,97:1); secundária `#657068` sobre o fundo tem pouca folga (4,66:1); hover dos links do menu usa o mesmo fundo
-  do ativo (diferença só pelo indicador); `/transacoes/{id}/editar` não acende item no menu.
+  do ativo (diferença só pelo indicador).
 - Natureza na classificação: sugestão não é recarregada ao trocar a natureza no painel (só ao reabrir); não há
   registro de que a natureza foi corrigida (auditoria); sem aviso de que a troca altera relatórios.
 - Rótulos: lambda `ToStringFunc` com `Enum.TryParse` repetida em ~12 selects (extrair helper em `Rotulos`, com
@@ -112,7 +115,7 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - Categorias: sem teste para ciclo (A↔B) e neto (A→B→C) na ordenação (hoje caem no final, sem perder linha);
   órfãs também recebem recuo; hierarquia só visual (a coluna "Categoria pai" informa leitores de tela);
   comparador pt-BR criado a cada carga.
-- Relatórios: cálculo do período padrão repetido em Composição/Fluxo/Comparação; `DateTime.Today` usa o fuso do servidor.
+- Relatórios: `DateTime.Today` usa o fuso do servidor.
 
 ### Testes
 - Domínio, integração (inclui regras de classificação, com Docker), bUnit dos componentes e configuração (`LaunchSettingsTests`).

@@ -92,20 +92,20 @@
                                 <MudSelectItem T="string" Value="@natureza">@(Enum.Parse<NaturezaTransacao>(natureza).Rotulo())</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudSelect T="string" Label="Categoria" @bind-Value="_categoriaId" @bind-Open="_listaCategoria" Variant="Variant.Outlined"
+                        <MudSelect T="string" Label="Categoria" @bind-Value="CategoriaSel" @bind-Open="_listaCategoria" Variant="Variant.Outlined"
                                    ToStringFunc="NomeCategoria">
                             @foreach (var categoria in _categorias)
                             {
                                 <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_contexto" @bind-Open="_listaContexto" Variant="Variant.Outlined">
+                        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="ContextoSel" @bind-Open="_listaContexto" Variant="Variant.Outlined">
                             @foreach (var contexto in Enum.GetNames<Contexto>())
                             {
                                 <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_pessoa" @bind-Open="_listaPessoa" Variant="Variant.Outlined">
+                        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="PessoaSel" @bind-Open="_listaPessoa" Variant="Variant.Outlined">
                             @foreach (var pessoa in Enum.GetNames<Pessoa>())
                             {
                                 <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>
@@ -160,6 +160,29 @@
     private string _contexto = nameof(Contexto.Pessoal);
     private string _pessoa = nameof(Pessoa.Eu);
     private string _novaTag = string.Empty;
+    private bool _categoriaTocada;
+    private bool _contextoTocado;
+    private bool _pessoaTocada;
+    private int _geracaoSelecao;
+
+    private string CategoriaSel
+    {
+        get => _categoriaId;
+        set { _categoriaId = value; _categoriaTocada = true; }
+    }
+
+    private string ContextoSel
+    {
+        get => _contexto;
+        set { _contexto = value; _contextoTocado = true; }
+    }
+
+    private string PessoaSel
+    {
+        get => _pessoa;
+        set { _pessoa = value; _pessoaTocada = true; }
+    }
+
     private string? _erro;
     private string? _erroTag;
     private string? _avisoSugestao;
@@ -306,6 +329,7 @@
 
     private async Task Selecionar(TransacaoOpcao transacao)
     {
+        var geracao = ++_geracaoSelecao;
         _selecionada = transacao;
         _focarPainel = true;
         _categoriaId = transacao.CategoriaId?.ToString() ?? string.Empty;
@@ -316,6 +340,7 @@
         _erro = null;
         _erroTag = null;
         _avisoSugestao = null;
+        _categoriaTocada = _contextoTocado = _pessoaTocada = false;
 
         try
         {
@@ -325,22 +350,35 @@
                 return;
 
             var sugestao = await resposta.Content.ReadFromJsonAsync<SugestaoClassificacao>();
-            if (sugestao is null || !sugestao.TemSugestao || _selecionada?.Id != transacao.Id)
+            if (sugestao is null || !sugestao.TemSugestao || geracao != _geracaoSelecao)
                 return;
 
-            if (sugestao.CategoriaId is { } categoriaId)
-                _categoriaId = categoriaId.ToString();
-            if (sugestao.Contexto is { } contexto)
-                _contexto = ((Contexto)contexto).ToString();
-            if (sugestao.Pessoa is { } pessoa)
-                _pessoa = ((Pessoa)pessoa).ToString();
-
-            _avisoSugestao = sugestao.Origem switch
+            var aplicou = false;
+            if (!_categoriaTocada && sugestao.CategoriaId is { } categoriaId)
             {
-                "RegraAutomatica" => "Sugestão da regra automática",
-                "Historico" => "Sugestão pelo histórico",
-                _ => null
-            };
+                _categoriaId = categoriaId.ToString();
+                aplicou = true;
+            }
+            if (!_contextoTocado && sugestao.Contexto is { } contexto)
+            {
+                _contexto = ((Contexto)contexto).ToString();
+                aplicou = true;
+            }
+            if (!_pessoaTocada && sugestao.Pessoa is { } pessoa)
+            {
+                _pessoa = ((Pessoa)pessoa).ToString();
+                aplicou = true;
+            }
+
+            if (aplicou)
+            {
+                _avisoSugestao = sugestao.Origem switch
+                {
+                    "RegraAutomatica" => "Sugestão da regra automática",
+                    "Historico" => "Sugestão pelo histórico",
+                    _ => null
+                };
+            }
         }
         catch (Exception)
         {
