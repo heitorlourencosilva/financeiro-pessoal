@@ -27,3 +27,4 @@
 | D-020 | 2026-10-22 | Toda resposta da IA deve informar o percentual estimado de contexto em uso no final |
 | D-021 | 2026-11-20 | Regras automáticas de classificação com prioridade e correspondência por limites de termos normalizados; histórico serve como sugestão, não classificação automática |
 | D-022 | 2026-12-08 | Fluxo dos subagentes é testes primeiro: `testador` escreve os testes → `programador` implementa → `testador` valida → `qualidade` revisa |
+| D-023 | 2026-12-09 | Transação é excluída de vez (`DELETE /api/transacoes/{Id}`, hard delete, sem soft delete); o vínculo com Tags é removido e as Tags permanecem. Frontend exige confirmação na listagem e na fila de revisão |

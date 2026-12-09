@@ -2,6 +2,8 @@
 @rendermode InteractiveServer
 @inject IHttpClientFactory HttpClientFactory
 @inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 <PageTitle>Transações</PageTitle>
 
@@ -82,6 +84,9 @@
                 <MudTd DataLabel="Ação">
                     <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
                                OnClick="@(() => SelecionarTransacao(context))">Detalhes</MudButton>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small"
+                                   aria-label="Excluir transação" Disabled="_excluindo"
+                                   OnClick="@(() => ExcluirAsync(context))" />
                 </MudTd>
             </RowTemplate>
         </MudTable>
@@ -123,6 +128,7 @@
     private string _tagId = string.Empty;
     private string? _erro;
     private bool _carregando;
+    private bool _excluindo;
 
     protected override async Task OnInitializedAsync()
     {
@@ -176,6 +182,47 @@
         finally
         {
             _carregando = false;
+        }
+    }
+
+    private async Task ExcluirAsync(TransacaoResponse transacao)
+    {
+        if (_excluindo)
+            return;
+
+        var descricao = transacao.DescricaoNormalizada ?? transacao.Descricao;
+        var confirmado = await DialogService.ShowMessageBoxAsync(
+            "Excluir transação?",
+            $"{descricao} · {Formatar(transacao.Valor)} · {transacao.Data:dd/MM/yyyy}. " +
+            "Ela será apagada de todos os relatórios. Esta ação não pode ser desfeita.",
+            yesText: "Excluir",
+            cancelText: "Cancelar");
+        if (confirmado != true)
+            return;
+
+        _excluindo = true;
+        try
+        {
+            using var client = CriarClient();
+            using var resposta = await client.DeleteAsync($"/api/transacoes/{transacao.Id}");
+            if (!resposta.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Não foi possível excluir a transação.", Severity.Error);
+                return;
+            }
+
+            _transacoes = _transacoes.Where(t => t.Id != transacao.Id).ToArray();
+            if (_selecionada?.Id == transacao.Id)
+                _selecionada = null;
+            Snackbar.Add("Transação excluída.", Severity.Success);
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Não foi possível excluir a transação.", Severity.Error);
+        }
+        finally
+        {
+            _excluindo = false;
         }
     }
 

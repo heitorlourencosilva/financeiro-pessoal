@@ -22,7 +22,7 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 
 ### API
 - Contas: CRUD (Criar, Atualizar, Desativar, Listar, Obter).
-- Transações: CRUD (Criar, Atualizar, Listar, Obter) com filtros (dataInicio, dataFim, categoriaId, contexto, pessoa, tagId).
+- Transações: CRUD (Criar, Atualizar, Listar, Obter, Excluir — D-023) com filtros (dataInicio, dataFim, categoriaId, contexto, pessoa, tagId).
 - Categorias: criar, atualizar, desativar e listar (com opção de incluir inativas).
 - Tags: `POST /api/tags` com normalização, validação e 409 para duplicatas; endpoints de opções de categorias e tags.
 - Fila de revisão: pendentes, classificar, desclassificar.
@@ -35,6 +35,7 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - Telas dos quatro relatórios, com filtros de período.
 - Listagem analítica de transações com filtros e drill-down.
 - Criação manual de transações; fila de revisão com classificação, desclassificação e criação de tags.
+- Exclusão de transação com confirmação na listagem e na fila de revisão (D-023).
 - Gestão de contas (criar, renomear, desativar) e de categorias.
 - Importação CSV Itaú com seleção de conta ativa e tratamento de erro HTTP/validação.
 - Navegação agrupada em Relatórios, Movimentações e Gestão.
