@@ -8,7 +8,7 @@
 <section class="report-page">
     <header class="report-header">
         <div>
-            <MudText Typo="Typo.h4" Class="report-title">Composição</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h1" Class="report-title">Composição</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary">Receitas e despesas agrupadas por categoria.</MudText>
         </div>
     </header>
@@ -41,7 +41,7 @@
             </div>
         </div>
 
-        <div class="summary-grid">
+        <div class="composicao-grid">
             <MudTable Items="_resposta.Receitas" Hover="true" Dense="true" Class="paper-table"
                       aria-label="Receitas por categoria">
                 <ToolBarContent><MudText Typo="Typo.h6">Receitas</MudText></ToolBarContent>
@@ -71,7 +71,13 @@
     private string? _erro;
     private bool _carregando;
 
-    protected override async Task OnInitializedAsync() => await CarregarAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
+        _inicio = hoje.AddDays(-29).ToString("yyyy-MM-dd");
+        _fim = hoje.ToString("yyyy-MM-dd");
+        await CarregarAsync();
+    }
 
     private async Task CarregarAsync()
     {

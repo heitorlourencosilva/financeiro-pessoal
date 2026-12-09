@@ -46,6 +46,48 @@ public sealed class RelatoriosBlazorTests
     }
 
     [Fact]
+    public async Task RelatoriosComposicao_AoAbrirConsultaApiComPeriodoPadraoDosUltimos30Dias()
+    {
+        // Arrange
+        var urls = new List<Uri>();
+        await using var contexto = CriarContextoComGravacao(request =>
+        {
+            urls.Add(request.RequestUri!);
+            return Resposta(HttpStatusCode.OK, """{"receitas":[],"despesas":[]}""");
+        });
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
+        var inicioEsperado = hoje.AddDays(-29).ToString("yyyy-MM-dd");
+        var fimEsperado = hoje.ToString("yyyy-MM-dd");
+
+        // Act
+        var corte = contexto.Render<RelatoriosComposicao>();
+
+        // Assert
+        corte.WaitForAssertion(() => urls.Should().NotBeEmpty());
+        var consulta = urls.First(url => url.AbsolutePath == "/api/relatorios/composicao");
+        consulta.Query.Should().Contain($"dataInicio={inicioEsperado}");
+        consulta.Query.Should().Contain($"dataFim={fimEsperado}");
+    }
+
+    [Fact]
+    public async Task RelatoriosComposicao_RenderizaQuadrosDentroDeComposicaoGrid()
+    {
+        // Arrange
+        await using var contexto = CriarContexto("""{"receitas":[],"despesas":[]}""");
+
+        // Act
+        var corte = contexto.Render<RelatoriosComposicao>();
+
+        // Assert
+        corte.WaitForAssertion(() =>
+        {
+            var grid = corte.Find(".composicao-grid");
+            grid.QuerySelector("[aria-label='Receitas por categoria']").Should().NotBeNull();
+            grid.QuerySelector("[aria-label='Despesas por categoria']").Should().NotBeNull();
+        });
+    }
+
+    [Fact]
     public async Task RelatoriosFluxoCaixa_RenderizaTitulo()
     {
         await using var contexto = CriarContexto("""{"dataInicio":"2026-11-01","dataFim":"2026-11-17","saldoInicial":0,"totalEntradas":0,"totalSaidas":0,"saldoFinal":0,"diario":[]}""");
