@@ -186,6 +186,22 @@ public sealed class ImportarTransacoesBlazorTests
     }
 
     [Fact]
+    public async Task ImportarTransacoes_InputDeArquivoAceitaCsvETxt()
+    {
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson));
+
+        var corte = contexto.Render<ImportarTransacoes>();
+
+        corte.WaitForAssertion(() =>
+        {
+            var accept = corte.Find("#csv-file").GetAttribute("accept");
+            accept.Should().Contain(".csv");
+            accept.Should().Contain(".txt");
+            accept.Should().Contain("text/plain");
+        });
+    }
+
+    [Fact]
     public async Task ImportarTransacoes_SemArquivoMostraValidacaoSemEnviar()
     {
         await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, ContasJson));

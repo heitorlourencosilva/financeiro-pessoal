@@ -36,6 +36,11 @@ public static partial class DescricaoCorrespondencia
         if (termos.Count == 0 || outrosTermos.Count == 0)
             return 0d;
 
+        if (termos.Count == 1 && outrosTermos.Count == 1 &&
+            termos.SetEquals(outrosTermos) &&
+            !TermosGenericos.Contains(termos.First()))
+            return 1d;
+
         var intersecao = termos.Intersect(outrosTermos, StringComparer.Ordinal).Count();
         if (intersecao < 2)
             return 0d;
@@ -43,6 +48,9 @@ public static partial class DescricaoCorrespondencia
         var similaridade = (double)intersecao / Math.Max(termos.Count, outrosTermos.Count);
         return similaridade >= 0.6d ? similaridade : 0d;
     }
+
+    private static readonly HashSet<string> TermosGenericos =
+        new(["PIX", "TED", "DOC", "TRANSF", "BOLETO"], StringComparer.Ordinal);
 
     private static HashSet<string> Termos(string descricao) =>
         TermoRegex()

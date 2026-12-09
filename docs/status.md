@@ -81,10 +81,14 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   preservado; outros erros fora de `/api` mostram "Não foi possível abrir esta página" com o código; `/api` nunca
   recebe HTML); `<main id="conteudo">` com link "Pular para o conteúdo"; "Transações" fica ativo no menu na edição;
   foco de teclado visível (anel verde em botões/links; campos usam o sublinhado do MudBlazor).
+- 2026-12-09 — D-026: descrição de um termo idêntica a uma classificada recebe sugestão por histórico (exceto
+  PIX/TED/DOC/TRANSF/BOLETO). D-027: Transações paginada no cliente, 50 por página. D-028: importação aceita `.txt`.
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
 - Período: `ParseData` repetido em Composição, Por conta e Transações, e a checagem início > fim repetida em
   4 endpoints; `DateOnly.TryParse` depende da cultura (o valor vem em `yyyy-MM-dd`).
+- Paginação de Transações: os botões do paginador do MudBlazor têm aria-label em inglês ("Next page" etc.);
+  a paginação é no cliente (a API ainda devolve tudo do período).
 - Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
 - Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; não há como reativar regra inativa
   (confirmar se é intencional).

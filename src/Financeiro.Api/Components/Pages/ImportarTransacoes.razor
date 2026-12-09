@@ -33,12 +33,12 @@
         <div class="upload-field">
             <label for="csv-file">Arquivo CSV</label>
             <InputFile @key="_fileInputKey" id="csv-file" OnChange="SelecionarArquivo"
-                       accept=".csv,text/csv" disabled="@_importando" />
+                       accept=".csv,.txt,text/csv,text/plain" disabled="@_importando" />
             @if (_arquivo is not null)
             {
                 <span class="upload-file-name">@_arquivo.Name</span>
             }
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Selecione o CSV exportado pelo Itaú (até 50 MB).</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Selecione o arquivo .csv ou .txt exportado pelo Itaú (até 50 MB).</MudText>
         </div>
         @if (_contasAtivas.Length == 0 && !_carregandoContas && string.IsNullOrWhiteSpace(_erro))
         {

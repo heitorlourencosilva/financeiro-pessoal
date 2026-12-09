@@ -104,6 +104,35 @@ public class ImportarTransacoesTests(PostgresFixture fixture) : IntegrationTestB
     }
 
     [Fact]
+    public async Task Importar_ArquivoTxtTextPlain_ImportaNormalmente()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+
+        await using var scope = CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+        var conta = new Conta("Itaú", TipoConta.ContaCorrente, "Itaú Unibanco");
+        context.Contas.Add(conta);
+        await context.SaveChangesAsync();
+
+        using var form = new MultipartFormDataContent();
+        var fileContent = new ByteArrayContent(Encoding.UTF8.GetBytes(CsvItau));
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
+        form.Add(fileContent, "arquivo", "extrato.txt");
+        form.Add(new StringContent(conta.Id.ToString()), "contaId");
+
+        // Act
+        var response = await Client.PostAsync("/api/transacoes/importar", form);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<Importar.FeatureResponse>();
+        result.Should().NotBeNull();
+        result!.Importadas.Should().Be(29);
+        result.Erros.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Importar_InferNaturezaPeloSinal()
     {
         // Arrange

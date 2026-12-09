@@ -79,6 +79,43 @@ public class DescricaoCorrespondenciaTests
     }
 
     [Fact]
+    public void Similaridade_ComMesmoUnicoTermoNaoGenerico_RetornaUm()
+    {
+        var resultado = DescricaoCorrespondencia.Similaridade("DROGASIL", "DROGASIL");
+
+        resultado.Should().Be(1d);
+    }
+
+    [Theory]
+    [InlineData("PIX")]
+    [InlineData("TED")]
+    [InlineData("DOC")]
+    [InlineData("TRANSF")]
+    [InlineData("BOLETO")]
+    public void Similaridade_ComMesmoUnicoTermoGenerico_RetornaZero(string termo)
+    {
+        var resultado = DescricaoCorrespondencia.Similaridade(termo, termo);
+
+        resultado.Should().Be(0d);
+    }
+
+    [Fact]
+    public void Similaridade_ComUnicosTermosDiferentes_RetornaZero()
+    {
+        var resultado = DescricaoCorrespondencia.Similaridade("DROGASIL", "CINEMARK");
+
+        resultado.Should().Be(0d);
+    }
+
+    [Fact]
+    public void Similaridade_UmTermoContraDoisComUmEmComum_MantemZero()
+    {
+        var resultado = DescricaoCorrespondencia.Similaridade("DROGASIL", "DROGASIL 123");
+
+        resultado.Should().Be(0d);
+    }
+
+    [Fact]
     public void Similaridade_AbaixoDoLimiteMinimo_RetornaZero()
     {
         // Arrange

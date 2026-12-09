@@ -231,6 +231,43 @@ public class RegrasClassificacaoTests(PostgresFixture fixture) : IntegrationTest
         result.RegraId.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Sugerir_HistoricoComDescricaoDeUmTermo_SugereMesmaCategoria()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var (conta, categoria) = await PrepararContaECategoriaAsync();
+
+        await using (var scope = CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+            var contaPersistida = await context.Contas.SingleAsync(c => c.Id == conta.Id);
+            var categoriaPersistida = await context.Categorias.SingleAsync(c => c.Id == categoria.Id);
+            var historico = new Transacao(
+                new DateOnly(2026, 11, 1),
+                "DROGASIL",
+                new Dinheiro(40m, "BRL"),
+                NaturezaTransacao.Despesa,
+                contaPersistida);
+            historico.Classificar(categoriaPersistida, Contexto.Pessoal, Pessoa.Eu);
+            context.Transacoes.Add(historico);
+            await context.SaveChangesAsync();
+        }
+
+        var pendente = await CriarTransacaoPendenteAsync(conta.Id, "DROGASIL", NaturezaTransacao.Despesa);
+
+        // Act
+        var response = await Client.GetAsync($"/api/transacoes/{pendente.Id}/sugestao-classificacao");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<SugerirClassificacao.FeatureResponse>();
+        result.Should().NotBeNull();
+        result!.TemSugestao.Should().BeTrue();
+        result.Origem.Should().Be("Historico");
+        result.CategoriaId.Should().Be(categoria.Id);
+    }
+
     [Theory]
     [InlineData(NaturezaTransacao.Transferencia)]
     [InlineData(NaturezaTransacao.Investimento)]
