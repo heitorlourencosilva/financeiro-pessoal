@@ -1,0 +1,349 @@
+@page "/regras-classificacao"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Regras de classificação</PageTitle>
+
+<section class="report-page">
+    <header class="report-header">
+        <div>
+            <h1 class="mud-typography mud-typography-h4 report-title">Regras de classificação</h1>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Classifique transações automaticamente a partir da descrição.</MudText>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_erro))
+    {
+        <div class="error-panel account-message" role="alert">@_erro</div>
+    }
+
+    <div class="account-create-form paper-panel">
+        <MudText Typo="Typo.h6" Class="account-form-heading">Criar regra</MudText>
+        <MudTextField T="string" Label="Descrição" @bind-Value="_novaDescricao" MaxLength="200"
+                      Variant="Variant.Outlined" Immediate="true" />
+        <MudSelect T="Guid?" Label="Categoria" @bind-Value="_novaCategoriaId" Variant="Variant.Outlined">
+            @foreach (var categoria in _categorias.Where(c => c.Ativa))
+            {
+                <MudSelectItem T="Guid?" Value="@((Guid?)categoria.Id)">@categoria.Nome</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="string" Label="Contexto" @bind-Value="_novoContexto" Variant="Variant.Outlined">
+            @foreach (var contexto in Enum.GetNames<Contexto>())
+            {
+                <MudSelectItem T="string" Value="@contexto">@contexto</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="string" Label="Pessoa" @bind-Value="_novaPessoa" Variant="Variant.Outlined">
+            @foreach (var pessoa in Enum.GetNames<Pessoa>())
+            {
+                <MudSelectItem T="string" Value="@pessoa">@pessoa</MudSelectItem>
+            }
+        </MudSelect>
+        <MudNumericField T="int" Label="Prioridade" @bind-Value="_novaPrioridade" Variant="Variant.Outlined" />
+        <div class="form-actions">
+            <MudButton Variant="Variant.Filled" Class="action-primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="CriarRegraAsync" Disabled="_salvando">
+                Criar regra
+            </MudButton>
+        </div>
+    </div>
+
+    @if (_carregando)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Dark" />
+    }
+    else
+    {
+        <MudTable Items="_regras" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
+                  Class="paper-table" aria-label="Regras de classificação cadastradas">
+            <HeaderContent>
+                <MudTh>Descrição</MudTh>
+                <MudTh>Categoria</MudTh>
+                <MudTh>Contexto</MudTh>
+                <MudTh>Pessoa</MudTh>
+                <MudTh>Prioridade</MudTh>
+                <MudTh>Situação</MudTh>
+                <MudTh>Ações</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                @if (_regraEmEdicaoId == context.Id)
+                {
+                    <MudTd DataLabel="Descrição">
+                        <MudTextField T="string" Label="Descrição" @bind-Value="_descricaoEmEdicao" MaxLength="200"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                    </MudTd>
+                }
+                else
+                {
+                    <MudTd DataLabel="Descrição">@context.DescricaoCorrespondenciaNormalizada</MudTd>
+                }
+                <MudTd DataLabel="Categoria">@context.CategoriaNome</MudTd>
+                <MudTd DataLabel="Contexto">@context.Contexto</MudTd>
+                <MudTd DataLabel="Pessoa">@context.Pessoa</MudTd>
+                <MudTd DataLabel="Prioridade">@context.Prioridade</MudTd>
+                <MudTd DataLabel="Situação">@(context.Ativa ? "Ativa" : "Inativa")</MudTd>
+                <MudTd DataLabel="Ações">
+                    @if (_regraEmEdicaoId == context.Id)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                   OnClick="@(() => SalvarAsync(context))" Disabled="_salvando">
+                            Salvar
+                        </MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                   OnClick="CancelarEdicao" Disabled="_salvando">
+                            Cancelar
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                   OnClick="@(() => IniciarEdicao(context))" Disabled="_salvando">
+                            Editar
+                        </MudButton>
+                        @if (context.Ativa)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                                       OnClick="@(() => DesativarAsync(context.Id))" Disabled="_salvando">
+                                Desativar
+                            </MudButton>
+                        }
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        @if (_regras.Length == 0 && string.IsNullOrWhiteSpace(_erro))
+        {
+            <div class="empty-state">Nenhuma regra cadastrada. Crie uma regra para classificar transações automaticamente.</div>
+        }
+    }
+</section>
+
+@code {
+    private RegraItem[] _regras = [];
+    private CategoriaItem[] _categorias = [];
+    private string _novaDescricao = string.Empty;
+    private Guid? _novaCategoriaId;
+    private string _novoContexto = nameof(Contexto.Pessoal);
+    private string _novaPessoa = nameof(Pessoa.Eu);
+    private int _novaPrioridade;
+    private Guid? _regraEmEdicaoId;
+    private string _descricaoEmEdicao = string.Empty;
+    private string? _erro;
+    private bool _carregando;
+    private bool _salvando;
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        _carregando = true;
+        try
+        {
+            using var client = CriarClient();
+            _categorias = await client.GetFromJsonAsync<CategoriaItem[]>("/api/categorias") ?? [];
+            _regras = await client.GetFromJsonAsync<RegraItem[]>("/api/regras-classificacao") ?? [];
+        }
+        catch (Exception)
+        {
+            _erro = "Não foi possível carregar as regras.";
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private async Task CriarRegraAsync()
+    {
+        _erro = null;
+        if (string.IsNullOrWhiteSpace(_novaDescricao))
+        {
+            _erro = "Informe a descrição da regra.";
+            return;
+        }
+
+        if (!_novaCategoriaId.HasValue)
+        {
+            _erro = "Selecione a categoria da regra.";
+            return;
+        }
+
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.PostAsJsonAsync("/api/regras-classificacao", new
+            {
+                descricaoCorrespondencia = _novaDescricao,
+                categoriaId = _novaCategoriaId.Value,
+                contexto = Enum.Parse<Contexto>(_novoContexto),
+                pessoa = Enum.Parse<Pessoa>(_novaPessoa),
+                prioridade = _novaPrioridade
+            });
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await MensagemErroAsync(resposta, "Não foi possível salvar a regra");
+                return false;
+            }
+
+            _novaDescricao = string.Empty;
+            _novaCategoriaId = null;
+            _novoContexto = nameof(Contexto.Pessoal);
+            _novaPessoa = nameof(Pessoa.Eu);
+            _novaPrioridade = 0;
+            Snackbar.Add("Regra criada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private void IniciarEdicao(RegraItem regra)
+    {
+        _regraEmEdicaoId = regra.Id;
+        _descricaoEmEdicao = regra.DescricaoCorrespondenciaNormalizada;
+        _erro = null;
+    }
+
+    private void CancelarEdicao()
+    {
+        _regraEmEdicaoId = null;
+        _descricaoEmEdicao = string.Empty;
+    }
+
+    private async Task SalvarAsync(RegraItem regra)
+    {
+        _erro = null;
+        if (string.IsNullOrWhiteSpace(_descricaoEmEdicao))
+        {
+            _erro = "Informe a descrição da regra.";
+            return;
+        }
+
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.PutAsJsonAsync($"/api/regras-classificacao/{regra.Id}", new
+            {
+                descricaoCorrespondencia = _descricaoEmEdicao,
+                categoriaId = regra.CategoriaId,
+                contexto = regra.Contexto,
+                pessoa = regra.Pessoa,
+                prioridade = regra.Prioridade,
+                ativa = regra.Ativa
+            });
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await MensagemErroAsync(resposta, "Não foi possível salvar a regra");
+                return false;
+            }
+
+            CancelarEdicao();
+            Snackbar.Add("Regra atualizada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private async Task DesativarAsync(Guid id)
+    {
+        _erro = null;
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.PutAsync($"/api/regras-classificacao/{id}/desativar", null);
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await MensagemErroAsync(resposta, "Não foi possível desativar a regra");
+                return false;
+            }
+
+            Snackbar.Add("Regra desativada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private async Task ExecutarAlteracaoAsync(Func<HttpClient, Task<bool>> acao)
+    {
+        _salvando = true;
+        try
+        {
+            using var client = CriarClient();
+            if (await acao(client))
+                await CarregarAsync();
+        }
+        catch (Exception)
+        {
+            _erro ??= "Não foi possível concluir a operação da regra.";
+        }
+        finally
+        {
+            _salvando = false;
+        }
+    }
+
+    private HttpClient CriarClient()
+    {
+        var client = HttpClientFactory.CreateClient();
+        client.BaseAddress = new Uri(Navigation.BaseUri);
+        return client;
+    }
+
+    private static async Task<string> MensagemErroAsync(HttpResponseMessage resposta, string padrao)
+    {
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        var detalhe = ExtrairDetalhe(corpo);
+        return string.IsNullOrWhiteSpace(detalhe)
+            ? $"{padrao} ({(int)resposta.StatusCode})."
+            : $"{padrao}. {detalhe}";
+    }
+
+    private static string? ExtrairDetalhe(string corpo)
+    {
+        if (string.IsNullOrWhiteSpace(corpo))
+            return null;
+
+        try
+        {
+            using var documento = System.Text.Json.JsonDocument.Parse(corpo);
+            var raiz = documento.RootElement;
+            foreach (var nome in new[] { "errors", "detail", "title" })
+            {
+                var propriedade = raiz.EnumerateObject()
+                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
+                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Undefined)
+                    continue;
+
+                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    var mensagens = propriedade.Value.EnumerateObject()
+                        .SelectMany(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array
+                            ? p.Value.EnumerateArray().Where(v => v.ValueKind == System.Text.Json.JsonValueKind.String)
+                                .Select(v => v.GetString())
+                            : []);
+                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
+                    if (!string.IsNullOrWhiteSpace(agrupadas))
+                        return agrupadas;
+                }
+                else if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return propriedade.Value.GetString();
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return corpo;
+        }
+
+        return corpo;
+    }
+
+    public sealed record RegraItem(
+        Guid Id,
+        string DescricaoCorrespondenciaNormalizada,
+        Guid CategoriaId,
+        string CategoriaNome,
+        Contexto Contexto,
+        Pessoa Pessoa,
+        int Prioridade,
+        bool Ativa);
+
+    public sealed record CategoriaItem(Guid Id, string Nome, bool Ativa);
+}
