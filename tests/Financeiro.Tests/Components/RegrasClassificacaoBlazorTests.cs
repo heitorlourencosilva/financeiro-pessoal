@@ -190,6 +190,115 @@ public sealed class RegrasClassificacaoBlazorTests
         linhas[1].QuerySelectorAll("button").Should().NotContain(b => b.TextContent.Contains("Desativar"));
     }
 
+    [Fact]
+    public async Task RegrasClassificacao_ReativarSoApareceEmRegrasInativas()
+    {
+        await using var contexto = CriarContexto(RespostaPadrao);
+
+        var corte = contexto.Render<RegrasClassificacao>();
+
+        corte.WaitForAssertion(() => corte.FindAll("tbody tr").Should().HaveCount(2));
+        var linhas = corte.FindAll("tbody tr");
+        linhas[0].QuerySelectorAll("button").Should().NotContain(b => b.TextContent.Contains("Reativar"));
+        linhas[1].QuerySelectorAll("button").Should().Contain(b => b.TextContent.Contains("Reativar"));
+        linhas[1].QuerySelectorAll("button").Should().NotContain(b => b.TextContent.Contains("Desativar"));
+    }
+
+    [Fact]
+    public async Task RegrasClassificacao_ReativarEnviaPutMostraSnackbarERecarrega()
+    {
+        await using var contexto = CriarContexto(RespostaPadrao);
+        var corte = contexto.Render<RegrasClassificacao>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("uber"));
+        var handler = contexto.Services.GetRequiredService<RecordingHttpMessageHandler>();
+        var getsAntes = handler.Requests.Count(r => r.Method == HttpMethod.Get && r.Path == "/api/regras-classificacao");
+
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").First(b => b.TextContent.Contains("Reativar")).Click());
+
+        handler.Requests.Should().ContainSingle(r =>
+            r.Method == HttpMethod.Put && r.Path == $"/api/regras-classificacao/{RegraInativaId}/reativar");
+        corte.WaitForAssertion(() =>
+        {
+            handler.Requests.Count(r => r.Method == HttpMethod.Get && r.Path == "/api/regras-classificacao")
+                .Should().BeGreaterThan(getsAntes);
+            contexto.Services.GetRequiredService<ISnackbar>().ShownSnackbars
+                .Should().Contain(s => (s.Message ?? string.Empty).Contains("Regra reativada."));
+        });
+    }
+
+    [Fact]
+    public async Task RegrasClassificacao_FalhaAoReativarMostraMensagemDaApi()
+    {
+        await using var contexto = CriarContexto(request =>
+            request.Method == HttpMethod.Put
+                ? Resposta(HttpStatusCode.BadRequest, """{"errors":{"CategoriaId":["A categoria da regra está inativa."]}}""")
+                : RespostaPadrao(request));
+        var corte = contexto.Render<RegrasClassificacao>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("uber"));
+
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").First(b => b.TextContent.Contains("Reativar")).Click());
+
+        corte.WaitForAssertion(() =>
+        {
+            var alerta = corte.Find("[role=alert]").TextContent;
+            alerta.Should().Contain("Não foi possível reativar a regra");
+            alerta.Should().Contain("A categoria da regra está inativa.");
+        });
+    }
+
+    [Fact]
+    public async Task RegrasClassificacao_AcaoFalhaDepoisAcaoBemSucedidaNaoMostraErroAntigo()
+    {
+        var puts = 0;
+        await using var contexto = CriarContexto(request =>
+        {
+            if (request.Method == HttpMethod.Put && request.RequestUri!.AbsolutePath.EndsWith("/desativar"))
+                return Interlocked.Increment(ref puts) == 1
+                    ? Resposta(HttpStatusCode.InternalServerError, "")
+                    : Resposta(HttpStatusCode.OK, "{}");
+            return RespostaPadrao(request);
+        });
+        var corte = contexto.Render<RegrasClassificacao>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("supermercado extra"));
+
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").First(b => b.TextContent.Contains("Desativar")).Click());
+        corte.WaitForAssertion(() =>
+            corte.Find("[role=alert]").TextContent.Should().Contain("Não foi possível desativar a regra"));
+
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").First(b => b.TextContent.Contains("Desativar")).Click());
+
+        corte.WaitForAssertion(() => corte.FindAll("[role=alert]").Should().BeEmpty());
+    }
+
+    [Fact]
+    public async Task RegrasClassificacao_RecargaComSucessoLimpaErroDeCargaAnterior()
+    {
+        var getsRegras = 0;
+        await using var contexto = CriarContexto(request =>
+        {
+            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/regras-classificacao"
+                && Interlocked.Increment(ref getsRegras) == 2)
+                return Resposta(HttpStatusCode.InternalServerError, "");
+            return RespostaPadrao(request);
+        });
+        var corte = contexto.Render<RegrasClassificacao>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("supermercado extra"));
+
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").First(b => b.TextContent.Contains("Desativar")).Click());
+        corte.WaitForAssertion(() =>
+            corte.Find("[role=alert]").TextContent.Should().Contain("Não foi possível carregar as regras."));
+
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").First(b => b.TextContent.Contains("Desativar")).Click());
+
+        corte.WaitForAssertion(() => corte.FindAll("[role=alert]").Should().BeEmpty());
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, "{\"errors\":{\"DescricaoCorrespondencia\":[\"Descrição inválida.\"]}}", "Descrição inválida.")]
     [InlineData(HttpStatusCode.NotFound, "{\"detail\":\"Categoria não encontrada.\"}", "Categoria não encontrada.")]

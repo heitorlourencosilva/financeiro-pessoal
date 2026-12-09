@@ -235,6 +235,52 @@ public sealed class CorrecoesAvaliacaoBlazorTests
         ValorSelectRevisao(corte, "Contexto").Should().NotBe("Familiar");
     }
 
+    [Fact]
+    public async Task Revisao_SugestaoChegandoDepoisDeFecharPainelEDescartada()
+    {
+        var gates = new[] { NovoGate(), NovoGate() };
+        await using var contexto = CriarContextoRevisaoSequencial((_, chamada) => gates[chamada].Task, duasTransacoes: false);
+        var corte = AbrirRevisao(contexto);
+
+        await ClassificarLinha(corte, 0);
+        await corte.InvokeAsync(() => corte.Find("button[aria-label='Fechar classificação']").Click());
+        gates[0].SetResult(true);
+        corte.WaitForAssertion(() => contexto.Services.GetRequiredService<GatedHandler>().Concluidas.Should().Be(1));
+        await AguardarRenderAssentar(corte);
+        await ClassificarLinha(corte, 0);
+        await AguardarRenderAssentar(corte);
+
+        corte.Markup.Should().NotContain(AvisoRegra, "a sugestão da seleção anterior foi descartada");
+        ValorSelectRevisao(corte, "Categoria").Should().NotBe("Mercado");
+        ValorSelectRevisao(corte, "Contexto").Should().NotBe("Familiar");
+        ValorSelectRevisao(corte, "Pessoa").Should().NotBe("Cônjuge");
+
+        gates[1].SetResult(true);
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain(AvisoRegra));
+    }
+
+    [Fact]
+    public async Task Revisao_SugestaoChegandoDepoisDaListaRecarregarEDescartada()
+    {
+        var gates = new[] { NovoGate(), NovoGate() };
+        await using var contexto = CriarContextoRevisaoSequencial((_, chamada) => gates[chamada].Task, duasTransacoes: false);
+        var corte = AbrirRevisao(contexto);
+
+        await ClassificarLinha(corte, 0);
+        await corte.InvokeAsync(() => corte.FindAll("button").First(b => b.TextContent.Contains("Atualizar")).Click());
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("mercado"));
+        gates[0].SetResult(true);
+        corte.WaitForAssertion(() => contexto.Services.GetRequiredService<GatedHandler>().Concluidas.Should().Be(1));
+        await AguardarRenderAssentar(corte);
+        await ClassificarLinha(corte, 0);
+        await AguardarRenderAssentar(corte);
+
+        corte.Markup.Should().NotContain(AvisoRegra, "a sugestão anterior à recarga foi descartada");
+        ValorSelectRevisao(corte, "Categoria").Should().NotBe("Mercado");
+        ValorSelectRevisao(corte, "Contexto").Should().NotBe("Familiar");
+        ValorSelectRevisao(corte, "Pessoa").Should().NotBe("Cônjuge");
+    }
+
     // ---------- Helpers: edição ----------
 
     private static IRenderedComponent<EditarTransacao> RenderizarEdicao(BunitContext contexto) =>

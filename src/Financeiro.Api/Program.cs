@@ -38,7 +38,7 @@ builder.Services.AddScoped<ServicoClassificacao>();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddMudServices();
+builder.Services.AddMudServicesPtBr();
 builder.Services.AddHttpClient();
 
 // ---------- App ----------

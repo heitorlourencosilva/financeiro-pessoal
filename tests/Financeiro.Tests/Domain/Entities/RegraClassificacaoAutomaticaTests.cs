@@ -45,4 +45,33 @@ public class RegraClassificacaoAutomaticaTests
         act.Should().Throw<ArgumentException>()
             .WithMessage("*ao menos uma letra ou número*");
     }
+
+    [Fact]
+    public void Reativar_RegraDesativada_DeixaAtivaVerdadeira()
+    {
+        // Arrange
+        var regra = new RegraClassificacaoAutomatica(
+            "mercado", new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu, prioridade: 1);
+        regra.Desativar();
+
+        // Act
+        regra.Reativar();
+
+        // Assert
+        regra.Ativa.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Reativar_RegraJaAtiva_PermaneceAtiva()
+    {
+        // Arrange
+        var regra = new RegraClassificacaoAutomatica(
+            "mercado", new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu, prioridade: 1);
+
+        // Act
+        regra.Reativar();
+
+        // Assert
+        regra.Ativa.Should().BeTrue();
+    }
 }

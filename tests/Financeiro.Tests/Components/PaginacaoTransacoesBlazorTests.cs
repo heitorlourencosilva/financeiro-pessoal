@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Bunit;
+using Financeiro.Api.Components;
 using Financeiro.Api.Components.Pages;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,55 @@ public sealed class PaginacaoTransacoesBlazorTests
         });
     }
 
+    [Fact]
+    public async Task Transacoes_Com120Registros_BotoesDoPaginadorTemAriaLabelEmPortugues()
+    {
+        await using var contexto = CriarContexto(ListaJson(120));
+
+        var corte = contexto.Render<Transacoes>();
+
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("1-50 de 120"));
+        var rotulos = corte.FindAll(".mud-table-pagination button[aria-label]")
+            .Select(b => b.GetAttribute("aria-label")).ToArray();
+        rotulos.Should().BeEquivalentTo(
+            new[] { "Primeira página", "Página anterior", "Próxima página", "Última página" });
+        corte.Markup.Should().NotContain("First page").And.NotContain("Previous page")
+            .And.NotContain("Next page").And.NotContain("Last page");
+    }
+
+    [Theory]
+    [InlineData("MudTablePager_FirstPage", "Primeira página")]
+    [InlineData("MudTablePager_PreviousPage", "Página anterior")]
+    [InlineData("MudTablePager_NextPage", "Próxima página")]
+    [InlineData("MudTablePager_LastPage", "Última página")]
+    public void LocalizerPtBr_ChavesDoPaginadorRetornamPortugues(string chave, string esperado)
+    {
+        using var provedor = CriarProvedorPtBr();
+
+        var traducao = provedor.GetRequiredService<MudLocalizer>()[chave];
+
+        traducao.ResourceNotFound.Should().BeFalse();
+        traducao.Value.Should().Be(esperado);
+    }
+
+    [Fact]
+    public void LocalizerPtBr_ChaveDesconhecidaCaiNoComportamentoPadraoDoMudBlazor()
+    {
+        using var provedor = CriarProvedorPtBr();
+
+        var traducao = provedor.GetRequiredService<MudLocalizer>()["Chave_Inexistente_Xyz"];
+
+        traducao.ResourceNotFound.Should().BeTrue();
+    }
+
+    private static ServiceProvider CriarProvedorPtBr()
+    {
+        var servicos = new ServiceCollection();
+        servicos.AddLogging();
+        servicos.AddMudServicesPtBr();
+        return servicos.BuildServiceProvider();
+    }
+
     private static string ListaJson(int quantidade)
     {
         var itens = Enumerable.Range(1, quantidade).Select(i => $$"""
@@ -68,7 +118,7 @@ public sealed class PaginacaoTransacoesBlazorTests
     {
         var contexto = new BunitContext();
         contexto.JSInterop.Mode = JSRuntimeMode.Loose;
-        contexto.Services.AddMudServices();
+        contexto.Services.AddMudServicesPtBr();
         contexto.Services.AddSingleton(new RecordingHttpMessageHandler(request =>
         {
             var caminho = request.RequestUri!.AbsolutePath;

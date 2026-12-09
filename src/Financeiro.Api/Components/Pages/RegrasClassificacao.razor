@@ -109,6 +109,13 @@
                                 Desativar
                             </MudButton>
                         }
+                        else
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                                       OnClick="@(() => ReativarAsync(context.Id))" Disabled="_salvando">
+                                Reativar
+                            </MudButton>
+                        }
                     }
                 </MudTd>
             </RowTemplate>
@@ -145,6 +152,7 @@
             using var client = CriarClient();
             _categorias = await client.GetFromJsonAsync<CategoriaItem[]>("/api/categorias") ?? [];
             _regras = await client.GetFromJsonAsync<RegraItem[]>("/api/regras-classificacao") ?? [];
+            _erro = null;
         }
         catch (Exception)
         {
@@ -255,6 +263,23 @@
             }
 
             Snackbar.Add("Regra desativada.", Severity.Success);
+            return true;
+        });
+    }
+
+    private async Task ReativarAsync(Guid id)
+    {
+        _erro = null;
+        await ExecutarAlteracaoAsync(async client =>
+        {
+            using var resposta = await client.PutAsync($"/api/regras-classificacao/{id}/reativar", null);
+            if (!resposta.IsSuccessStatusCode)
+            {
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível reativar a regra");
+                return false;
+            }
+
+            Snackbar.Add("Regra reativada.", Severity.Success);
             return true;
         });
     }

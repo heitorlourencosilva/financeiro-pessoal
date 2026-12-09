@@ -337,6 +337,113 @@ public class RegrasClassificacaoTests(PostgresFixture fixture) : IntegrationTest
         transacao!.Classificada.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Reativar_RegraDesativada_RetornaRegraAtivaEPersiste()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var (_, categoria) = await PrepararContaECategoriaAsync();
+        var regra = await CriarRegraAsync(categoria.Id, "mercado", prioridade: 1);
+        (await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/desativar", null))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Act
+        var response = await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/reativar", null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var reativada = await response.Content.ReadFromJsonAsync<RegraClassificacaoResponse>();
+        reativada.Should().NotBeNull();
+        reativada!.Ativa.Should().BeTrue();
+
+        await using var scope = CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+        var persistida = await context.RegrasClassificacaoAutomatica.AsNoTracking().SingleAsync(r => r.Id == regra.Id);
+        persistida.Ativa.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Reativar_RegraReativada_VoltaAClassificarNovasTransacoes()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var (conta, categoria) = await PrepararContaECategoriaAsync();
+        var regra = await CriarRegraAsync(categoria.Id, "mercado", prioridade: 1);
+        await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/desativar", null);
+        await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/reativar", null);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(
+            "/api/transacoes",
+            new CriarTransacao.FeatureRequest(
+                new DateOnly(2026, 11, 21), "Compra no mercado", 40m, NaturezaTransacao.Despesa, conta.Id));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var transacao = await response.Content.ReadFromJsonAsync<TransacaoResponse>();
+        transacao!.Classificada.Should().BeTrue();
+        transacao.CategoriaId.Should().Be(categoria.Id);
+    }
+
+    [Fact]
+    public async Task Reativar_RegraJaAtiva_RetornaOkIdempotente()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var (_, categoria) = await PrepararContaECategoriaAsync();
+        var regra = await CriarRegraAsync(categoria.Id, "mercado", prioridade: 1);
+
+        // Act
+        var response = await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/reativar", null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var resultado = await response.Content.ReadFromJsonAsync<RegraClassificacaoResponse>();
+        resultado!.Ativa.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Reativar_RegraInexistente_RetornaNotFound()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+
+        // Act
+        var response = await Client.PutAsync($"/api/regras-classificacao/{Guid.NewGuid()}/reativar", null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Reativar_CategoriaDaRegraInativa_RetornaBadRequestENaoReativa()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+        var (_, categoria) = await PrepararContaECategoriaAsync();
+        var regra = await CriarRegraAsync(categoria.Id, "mercado", prioridade: 1);
+        await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/desativar", null);
+        await using (var scope = CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+            var cat = await context.Categorias.SingleAsync(c => c.Id == categoria.Id);
+            cat.Desativar();
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        var response = await Client.PutAsync($"/api/regras-classificacao/{regra.Id}/reativar", null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("A categoria da regra está inativa.");
+
+        await using var verifyScope = CreateAsyncScope();
+        var verify = verifyScope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
+        var persistida = await verify.RegrasClassificacaoAutomatica.AsNoTracking().SingleAsync(r => r.Id == regra.Id);
+        persistida.Ativa.Should().BeFalse();
+    }
+
     private async Task<(Conta Conta, Categoria Categoria)> PrepararContaECategoriaAsync()
     {
         await using var scope = CreateAsyncScope();

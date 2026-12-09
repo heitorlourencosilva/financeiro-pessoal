@@ -39,7 +39,7 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - Gestão de contas (criar, renomear, desativar) e de categorias.
 - Importação CSV Itaú com seleção de conta ativa e tratamento de erro HTTP/validação.
 - Navegação agrupada em Relatórios, Movimentações e Gestão.
-- 2026-12-09 — Tela de regras de classificação (`/regras-classificacao`: criar, editar descrição, desativar) no grupo Gestão (D-021).
+- 2026-12-09 — Tela de regras de classificação (`/regras-classificacao`: criar, editar descrição, desativar, reativar) no grupo Gestão (D-021).
 - 2026-12-09 — Fila de revisão busca a sugestão (regra automática ou histórico) ao abrir o painel e pré-preenche
   categoria/contexto/pessoa, com aviso da origem; nada é salvo sem confirmação (D-021).
 - 2026-12-09 — Edição de transação (`/transacoes/{id}/editar`) a partir da listagem; categoria fica com a classificação.
@@ -87,16 +87,19 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   valor ≤ 0 continua barrado no Salvar); conta inativa da transação aparece no select como "{Nome} (inativa)".
   Revisão: sugestão que chega depois só preenche categoria/contexto/pessoa ainda não tocados pelo usuário, e
   resposta de seleção anterior é descartada.
+- 2026-12-09 — D-029: regra desativada pode ser reativada (`PUT /api/regras-classificacao/{Id}/reativar`; 400 se a
+  categoria estiver inativa) com botão "Reativar" na tela. Regras: erro antigo some ao recarregar com sucesso.
+  Revisão: sugestão que chega com o painel fechado é descartada. Paginador de Transações com aria-labels em
+  português via `MudLocalizer` pt-BR (`Components/MudBlazorPtBr.cs`, só as 4 chaves do `MudTablePager` por ora).
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
 - Período: `ParseData` repetido em Composição, Por conta e Transações, e a checagem início > fim repetida em
   4 endpoints; `DateOnly.TryParse` depende da cultura (o valor vem em `yyyy-MM-dd`).
-- Paginação de Transações: os botões do paginador do MudBlazor têm aria-label em inglês ("Next page" etc.);
-  a paginação é no cliente (a API ainda devolve tudo do período).
+- Paginação de Transações: a paginação é no cliente (a API ainda devolve tudo do período).
 - Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
-- Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; falta "Reativar" (D-029).
-- Revisão: sugestão que chega depois de fechar o painel ainda altera os campos (guard por geração não é
-  incrementado em `Fechar`/`CarregarAsync`); `MudAlert` pode renderizar `role="alert"` apesar de `role="status"`; `catch (Exception)` sem log; falta
+- Regras: `aria-label` por linha na edição inline; `ReativarAsync`/`DesativarAsync` quase idênticos; desativar/reativar
+  regra no mesmo estado atualiza `AtualizadaEm` sem mudança real.
+- Revisão: `MudAlert` pode renderizar `role="alert"` apesar de `role="status"`; `catch (Exception)` sem log; falta
   teste de exceção de rede.
 - Edição de transação: carga só em `OnInitializedAsync`; formulário duplicado com `NovaTransacao.razor` (extrair
   `TransacaoForm`); sem cobertura de 500 na carga e duplo clique.

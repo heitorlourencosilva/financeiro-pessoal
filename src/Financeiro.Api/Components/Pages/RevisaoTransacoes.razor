@@ -304,6 +304,7 @@
         var anterior = _selecionada?.Id;
         _carregando = true;
         _erro = null;
+        _geracaoSelecao++;
         _selecionada = null;
         _avisoSugestao = null;
         try
@@ -388,6 +389,7 @@
 
     private void Fechar()
     {
+        _geracaoSelecao++;
         _focarBotaoId = _selecionada?.Id;
         _listaNatureza = _listaCategoria = _listaContexto = _listaPessoa = false;
         _selecionada = null;

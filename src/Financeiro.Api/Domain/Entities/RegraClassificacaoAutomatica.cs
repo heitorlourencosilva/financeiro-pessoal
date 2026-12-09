@@ -85,4 +85,10 @@ public sealed class RegraClassificacaoAutomatica
         Ativa = false;
         AtualizadaEm = DateTime.UtcNow;
     }
+
+    public void Reativar()
+    {
+        Ativa = true;
+        AtualizadaEm = DateTime.UtcNow;
+    }
 }
