@@ -96,10 +96,12 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   desativar/reativar no mesmo estado não altera `AtualizadaEm`; Desativar/Reativar da tela com método comum.
   Formulário de Nova/Editar transação não foi unificado: diferem em Data imediata, Observação, conta inativa e
   `ContaOpcao` próprios — custo maior que o ganho.
+- 2026-12-09 — Nova transação: apagar o Valor ou digitar 0 não vira mais 0,01 ao sair do campo (sem `Min`); salvar
+  com valor ≤ 0 mostra "O valor deve ser maior que zero.". Todas as telas leem datas com `Periodos.TentarLerData`.
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
-- Período: checagem início > fim repetida em 4 endpoints; Nova/Editar transação, Comparação e Fluxo de caixa ainda
-  usam `DateOnly.TryParse` dependente da cultura (as demais telas usam `Periodos.TentarLerData`).
+- Período: checagem início > fim repetida em 4 endpoints; padrão `TentarLerData(...) || x is null` repetido em
+  6 pontos de Comparação/Fluxo (cabe um `TentarLerDataObrigatoria`).
 - Paginação de Transações: a paginação é no cliente (a API ainda devolve tudo do período).
 - Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
 - Regras: `aria-label` por linha na edição inline.

@@ -69,11 +69,14 @@
 
     private async Task CarregarAsync()
     {
-        if (!DateOnly.TryParse(_inicio, out var inicio) || !DateOnly.TryParse(_fim, out var fim))
+        if (!Periodos.TentarLerData(_inicio, out var inicioLido) || inicioLido is null
+            || !Periodos.TentarLerData(_fim, out var fimLido) || fimLido is null)
         {
             _erro = "Informe as duas datas do período.";
             return;
         }
+        var inicio = inicioLido.Value;
+        var fim = fimLido.Value;
 
         _erro = Periodos.ValidarIntervalo(inicio, fim);
         if (_erro is not null) return;

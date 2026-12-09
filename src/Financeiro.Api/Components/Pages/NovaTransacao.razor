@@ -24,7 +24,7 @@
                       Variant="Variant.Outlined" Immediate="true" />
         <MudTextField T="string" Label="Data" InputType="InputType.Date" @bind-Value="_data"
                       Variant="Variant.Outlined" />
-        <MudNumericField T="decimal" Label="Valor" @bind-Value="_valor" Min="0.01m"
+        <MudNumericField T="decimal" Label="Valor" @bind-Value="_valor"
                          Variant="Variant.Outlined" Format="N2" Culture="@_cultura" />
         <MudSelect T="string" Label="Natureza" ToStringFunc="Rotulos.DeNome<NaturezaTransacao>" @bind-Value="_natureza" Variant="Variant.Outlined">
             @foreach (var natureza in Enum.GetNames<NaturezaTransacao>())
@@ -107,11 +107,12 @@
             _erro = "Informe a descrição da transação.";
             return;
         }
-        if (!DateOnly.TryParse(_data, out var data))
+        if (!Periodos.TentarLerData(_data, out var dataLida) || dataLida is null)
         {
             _erro = "Informe uma data válida.";
             return;
         }
+        var data = dataLida.Value;
         if (_valor <= 0m)
         {
             _erro = "O valor deve ser maior que zero.";

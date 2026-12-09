@@ -45,6 +45,38 @@ public sealed class NovaTransacaoBlazorTests
             .Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.Path == "/api/transacoes");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    public async Task NovaTransacao_ValorApagadoOuZeroNaoViraUmCentavoENaoEnviaPost(string digitado)
+    {
+        await using var contexto = CriarContexto(request => request.Method == HttpMethod.Post
+            ? Resposta(HttpStatusCode.Created, "{}")
+            : Resposta(HttpStatusCode.OK, ContasJson));
+        var corte = contexto.Render<NovaTransacao>();
+
+        await corte.InvokeAsync(async () =>
+        {
+            await corte.FindComponents<MudTextField<string>>().First(c => c.Instance.Label == "Descrição")
+                .Instance.ValueChanged.InvokeAsync("Compra");
+            await corte.FindComponents<MudSelect<string>>().First(c => c.Instance.Label == "Conta")
+                .Instance.ValueChanged.InvokeAsync(ContaId.ToString());
+        });
+        var campo = corte.FindComponent<MudNumericField<decimal>>();
+        await corte.InvokeAsync(() => campo.Find("input").Change(digitado));
+        await corte.InvokeAsync(() => campo.Find("input").Blur());
+
+        (corte.FindComponent<MudNumericField<decimal>>().Find("input").GetAttribute("value") ?? "")
+            .Should().NotContain("0,01", "valor apagado ou 0 não pode virar 0,01 ao sair do campo");
+
+        corte.FindAll("button").Single(b => b.TextContent.Contains("Criar transação", StringComparison.Ordinal)).Click();
+
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("O valor deve ser maior que zero"));
+        contexto.Services.GetRequiredService<RecordingHttpMessageHandler>()
+            .Requests.Should().NotContain(r => r.Method == HttpMethod.Post,
+                "valor <= 0 não pode ser enviado (nem como 0,01)");
+    }
+
     private const string ContasJson =
         """[{"id":"d4444444-4444-4444-4444-444444444444","nome":"Conta ativa","tipo":1,"instituicao":null,"ativa":true,"criadaEm":"2026-01-01T00:00:00Z"}]""";
 

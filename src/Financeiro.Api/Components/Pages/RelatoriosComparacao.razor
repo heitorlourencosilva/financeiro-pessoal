@@ -89,12 +89,18 @@
 
     private async Task CarregarAsync()
     {
-        if (!DateOnly.TryParse(_aInicio, out var aInicio) || !DateOnly.TryParse(_aFim, out var aFim)
-            || !DateOnly.TryParse(_bInicio, out var bInicio) || !DateOnly.TryParse(_bFim, out var bFim))
+        if (!Periodos.TentarLerData(_aInicio, out var aInicioLida) || aInicioLida is null
+            || !Periodos.TentarLerData(_aFim, out var aFimLida) || aFimLida is null
+            || !Periodos.TentarLerData(_bInicio, out var bInicioLida) || bInicioLida is null
+            || !Periodos.TentarLerData(_bFim, out var bFimLida) || bFimLida is null)
         {
             _erro = "Informe os quatro períodos da comparação.";
             return;
         }
+        var aInicio = aInicioLida.Value;
+        var aFim = aFimLida.Value;
+        var bInicio = bInicioLida.Value;
+        var bFim = bFimLida.Value;
 
         if (Periodos.ValidarIntervalo(aInicio, aFim) is not null)
         {
