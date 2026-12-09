@@ -406,7 +406,7 @@
 
             if (!resposta.IsSuccessStatusCode)
             {
-                _erroTag = await MensagemErroTagAsync(resposta);
+                _erroTag = await ErrosApi.MensagemAsync(resposta, "Não foi possível criar a tag.");
                 return;
             }
 
@@ -445,51 +445,6 @@
 
     private static string NormalizarNomeTag(string nome) => nome.Trim().ToLowerInvariant();
 
-    private static async Task<string> MensagemErroTagAsync(HttpResponseMessage resposta)
-    {
-        var corpo = await resposta.Content.ReadAsStringAsync();
-        if (string.IsNullOrWhiteSpace(corpo))
-            return $"Não foi possível criar a tag (HTTP {(int)resposta.StatusCode}).";
-
-        try
-        {
-            using var documento = System.Text.Json.JsonDocument.Parse(corpo);
-            var raiz = documento.RootElement;
-            foreach (var nome in new[] { "errors", "detail", "title" })
-            {
-                var propriedade = raiz.EnumerateObject()
-                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
-                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Undefined)
-                    continue;
-
-                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Object)
-                {
-                    var mensagens = propriedade.Value.EnumerateObject()
-                        .SelectMany(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array
-                            ? p.Value.EnumerateArray()
-                                .Where(v => v.ValueKind == System.Text.Json.JsonValueKind.String)
-                                .Select(v => v.GetString())
-                            : []);
-                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
-                    if (!string.IsNullOrWhiteSpace(agrupadas))
-                        return agrupadas;
-                }
-                else if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    var detalhe = propriedade.Value.GetString();
-                    if (!string.IsNullOrWhiteSpace(detalhe))
-                        return detalhe;
-                }
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return corpo;
-        }
-
-        return $"Não foi possível criar a tag (HTTP {(int)resposta.StatusCode}).";
-    }
-
     private async Task ClassificarAsync()
     {
         if (_selecionada is null)
@@ -517,7 +472,7 @@
             var resposta = await client.PutAsJsonAsync($"/api/transacoes/{_selecionada.Id}/classificar", payload);
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = "Não foi possível classificar a transação.";
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível classificar a transação.");
                 return;
             }
 
@@ -549,7 +504,7 @@
             var resposta = await client.SendAsync(request);
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = "Não foi possível manter a transação pendente.";
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível manter a transação pendente.");
                 return;
             }
 
@@ -588,7 +543,7 @@
             using var resposta = await client.DeleteAsync($"/api/transacoes/{transacao.Id}");
             if (!resposta.IsSuccessStatusCode)
             {
-                Snackbar.Add("Não foi possível excluir a transação.", Severity.Error);
+                Snackbar.Add(await ErrosApi.MensagemAsync(resposta, "Não foi possível excluir a transação."), Severity.Error);
                 return;
             }
 

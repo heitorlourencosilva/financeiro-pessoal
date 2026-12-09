@@ -65,12 +65,23 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - 2026-12-09 — Categorias em ordem hierárquica: cada categoria raiz (alfabética, pt-BR) seguida das suas
   subcategorias, com recuo e traço (`.categoria-filha`); subcategorias sem o pai na lista vão ao final.
 
+### Rodada de avaliação contínua (branch `melhoria/avaliacao-continua`)
+- 2026-12-09 — Valor da transação fora de `numeric(18,2)` (mais de 2 casas, ex.: 0,001, ou acima de
+  9.999.999.999.999.999,99) gerava HTTP 500 em criar/atualizar; agora 400 no campo `valor` (`RegrasValorTransacao`).
+- 2026-12-09 — Importação devolvia `errors` com a mensagem trocada pelo nome do campo (`AddError` com sobrecarga
+  errada); agora `{name: "arquivo"|"contaId", reason: <mensagem real>}`.
+- 2026-12-09 — Mensagens de erro da API nas telas: helper único `Components/ErrosApi.cs` (entende `errors` em array
+  do FastEndpoints, objeto, `detail`, `title`) substitui 6 cópias. Formato: "{padrão}. {mensagens}" ou
+  "{padrão} (HTTP n)." — nunca o corpo bruto. Nova transação, classificar/excluir na Revisão e excluir em
+  Transações passaram a mostrar a mensagem da API.
+
 ### Pendências da revisão (2026-12-09, não bloqueantes)
+- Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
 - Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; não há como reativar regra inativa
-  (confirmar se é intencional); duplicação do tratamento de erro HTTP com `Categorias.razor` (extrair helper).
+  (confirmar se é intencional).
 - Revisão: sugestão atrasada pode sobrescrever escolha já feita pelo usuário; `MudAlert` pode renderizar `role="alert"`
   apesar de `role="status"`; `catch (Exception)` sem log; faltam testes de corrida e de exceção de rede.
-- Edição de transação: erro sem `errors`/`detail`/`title` mostra o corpo bruto; `Immediate` no campo Valor (N2 pt-BR)
+- Edição de transação: `Immediate` no campo Valor (N2 pt-BR)
   pode reformatar durante a digitação; carga só em `OnInitializedAsync`; conta inativa da transação some do select;
   formulário duplicado com `NovaTransacao.razor` (extrair `TransacaoForm`); testes com asserção condicional e sem
   cobertura de 500 na carga, valor ≤ 0 e duplo clique.

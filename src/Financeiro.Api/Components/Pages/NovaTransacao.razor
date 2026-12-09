@@ -141,7 +141,7 @@
             var resposta = await client.PostAsJsonAsync("/api/transacoes", payload);
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = "Não foi possível criar a transação.";
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível criar a transação.");
                 return;
             }
 

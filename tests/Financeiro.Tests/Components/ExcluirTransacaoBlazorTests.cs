@@ -96,6 +96,28 @@ public sealed class ExcluirTransacaoBlazorTests
             .Should().NotContain(s => s.Message != null && s.Message.Contains("Transação excluída."));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
+    public async Task Transacoes_ErroDaApiNoDeleteExibeMensagemDaApiNoSnackbar(HttpStatusCode status)
+    {
+        await using var contexto = CriarContexto(request => request.Method == HttpMethod.Delete
+            ? Resposta(status, """{"errors":[{"name":"id","reason":"A transação já foi conciliada."}]}""")
+            : Ok());
+        var corte = contexto.Render<Transacoes>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("mercado"));
+        var dialogos = contexto.Render<MudDialogProvider>();
+
+        await corte.InvokeAsync(() => corte.FindAll(Aria)[0].Click());
+        dialogos.WaitForAssertion(() => dialogos.Markup.Should().Contain("Excluir transação?"));
+        await dialogos.InvokeAsync(() => BotaoDialogo(dialogos, "Excluir").Click());
+
+        corte.WaitForAssertion(() =>
+            contexto.Services.GetRequiredService<ISnackbar>().ShownSnackbars
+                .Should().Contain(s => s.Message != null && s.Message.Contains("A transação já foi conciliada.")));
+        corte.Markup.Should().Contain("mercado");
+    }
+
     [Fact]
     public async Task Revisao_BotaoExcluirExisteEmCadaItemPendente()
     {

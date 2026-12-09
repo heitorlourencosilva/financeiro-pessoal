@@ -193,7 +193,7 @@ public sealed class RegrasClassificacaoBlazorTests
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, "{\"errors\":{\"DescricaoCorrespondencia\":[\"Descrição inválida.\"]}}", "Descrição inválida.")]
     [InlineData(HttpStatusCode.NotFound, "{\"detail\":\"Categoria não encontrada.\"}", "Categoria não encontrada.")]
-    [InlineData(HttpStatusCode.InternalServerError, "", "500")]
+    [InlineData(HttpStatusCode.InternalServerError, "", "(HTTP 500).")]
     public async Task RegrasClassificacao_FalhaAoCriarExibeErroEmPainelDeAlerta(
         HttpStatusCode status, string corpoErro, string trechoEsperado)
     {
@@ -208,6 +208,25 @@ public sealed class RegrasClassificacaoBlazorTests
 
         corte.WaitForAssertion(() =>
             corte.Find("[role=alert]").TextContent.Should().Contain(trechoEsperado));
+    }
+
+    [Fact]
+    public async Task RegrasClassificacao_Erro400EmArrayMostraFormatoUnico()
+    {
+        await using var contexto = CriarContexto(request =>
+            request.Method == HttpMethod.Post
+                ? Resposta(HttpStatusCode.BadRequest, """{"errors":[{"name":"descricaoCorrespondencia","reason":"A descrição é obrigatória"}]}""")
+                : RespostaPadrao(request));
+        var corte = contexto.Render<RegrasClassificacao>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("supermercado extra"));
+        corte.Find("input[type=text]").Input("padaria");
+        await SelecionarCategoriaNovaAsync(corte, MercadoId);
+
+        await corte.InvokeAsync(() => Botao(corte, "Criar regra").Click());
+
+        corte.WaitForAssertion(() =>
+            corte.Find("[role=alert]").TextContent.Trim()
+                .Should().Be("Não foi possível salvar a regra. A descrição é obrigatória."));
     }
 
     [Fact]

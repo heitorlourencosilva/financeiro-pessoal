@@ -3,6 +3,7 @@ using Financeiro.Infrastructure.Persistence;
 using Financeiro.Infrastructure.Importers;
 using Financeiro.Features.Classificacao;
 using FastEndpoints;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Financeiro.Features.Transacoes;
@@ -39,21 +40,21 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
 
         if (arquivo is null || arquivo.Length == 0)
         {
-            AddError("arquivo", "Arquivo CSV é obrigatório.");
+            AddError(new ValidationFailure("arquivo", "Arquivo CSV é obrigatório."));
             await Send.ErrorsAsync(400, ct);
             return;
         }
 
         if (arquivo.Length > TamanhoMaximoArquivo)
         {
-            AddError("arquivo", "O arquivo CSV não pode exceder 50 MiB.");
+            AddError(new ValidationFailure("arquivo", "O arquivo CSV não pode exceder 50 MiB."));
             await Send.ErrorsAsync(400, ct);
             return;
         }
 
         if (!Guid.TryParse(contaIdRaw, out var contaId))
         {
-            AddError("contaId", "Conta é obrigatória e deve ser um Guid válido.");
+            AddError(new ValidationFailure("contaId", "Conta é obrigatória e deve ser um Guid válido."));
             await Send.ErrorsAsync(400, ct);
             return;
         }
@@ -69,7 +70,7 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
 
         if (!conta.Ativa)
         {
-            AddError("contaId", "A conta selecionada está inativa.");
+            AddError(new ValidationFailure("contaId", "A conta selecionada está inativa."));
             await Send.ErrorsAsync(400, ct);
             return;
         }
@@ -84,7 +85,7 @@ public class Importar : EndpointWithoutRequest<Importar.FeatureResponse>
         }
         catch (FormatException ex)
         {
-            AddError("arquivo", ex.Message);
+            AddError(new ValidationFailure("arquivo", ex.Message));
             await Send.ErrorsAsync(400, ct);
             return;
         }

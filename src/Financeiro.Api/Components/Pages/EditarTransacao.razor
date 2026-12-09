@@ -197,10 +197,7 @@
             using var resposta = await client.PutAsJsonAsync($"/api/transacoes/{Id}", payload);
             if (!resposta.IsSuccessStatusCode)
             {
-                var detalhe = ExtrairDetalhe(await resposta.Content.ReadAsStringAsync());
-                _erro = string.IsNullOrWhiteSpace(detalhe)
-                    ? $"Não foi possível atualizar a transação (HTTP {(int)resposta.StatusCode})."
-                    : $"Não foi possível atualizar a transação. {detalhe}";
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível atualizar a transação.");
                 return;
             }
 
@@ -215,47 +212,6 @@
         {
             _salvando = false;
         }
-    }
-
-    private static string? ExtrairDetalhe(string corpo)
-    {
-        if (string.IsNullOrWhiteSpace(corpo))
-            return null;
-
-        try
-        {
-            using var documento = JsonDocument.Parse(corpo);
-            var raiz = documento.RootElement;
-            foreach (var nome in new[] { "errors", "detail", "title" })
-            {
-                var propriedade = raiz.EnumerateObject()
-                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
-                if (propriedade.Value.ValueKind == JsonValueKind.Undefined)
-                    continue;
-
-                if (propriedade.Value.ValueKind == JsonValueKind.Object)
-                {
-                    var mensagens = propriedade.Value.EnumerateObject()
-                        .SelectMany(p => p.Value.ValueKind == JsonValueKind.Array
-                            ? p.Value.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String)
-                                .Select(v => v.GetString())
-                            : []);
-                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
-                    if (!string.IsNullOrWhiteSpace(agrupadas))
-                        return agrupadas;
-                }
-                else if (propriedade.Value.ValueKind == JsonValueKind.String)
-                {
-                    return propriedade.Value.GetString();
-                }
-            }
-        }
-        catch (JsonException)
-        {
-            return corpo;
-        }
-
-        return corpo;
     }
 
     private HttpClient CriarClient()

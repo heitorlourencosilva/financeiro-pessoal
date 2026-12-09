@@ -209,7 +209,7 @@
             using var resposta = await client.DeleteAsync($"/api/transacoes/{transacao.Id}");
             if (!resposta.IsSuccessStatusCode)
             {
-                Snackbar.Add("Não foi possível excluir a transação.", Severity.Error);
+                Snackbar.Add(await ErrosApi.MensagemAsync(resposta, "Não foi possível excluir a transação."), Severity.Error);
                 return;
             }
 

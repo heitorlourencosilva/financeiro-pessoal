@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Financeiro.Domain.Entities;
 using Financeiro.Domain.Enums;
 using Financeiro.Features.Transacoes;
@@ -189,8 +190,16 @@ public class ImportarTransacoesTests(PostgresFixture fixture) : IntegrationTestB
         tributos.Should().Be(2);
     }
 
+    private static List<(string Name, string Reason)> LerErros(string corpo)
+    {
+        using var documento = JsonDocument.Parse(corpo);
+        return documento.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(e => (e.GetProperty("name").GetString()!, e.GetProperty("reason").GetString()!))
+            .ToList();
+    }
+
     [Fact]
-    public async Task Importar_SemArquivo_RetornaBadRequest()
+    public async Task Importar_CsvComDataInvalida_RetornaErroDoCampoArquivoComMensagemReal()
     {
         // Arrange
         await ClearDatabaseAsync();
@@ -201,14 +210,57 @@ public class ImportarTransacoesTests(PostgresFixture fixture) : IntegrationTestB
         context.Contas.Add(conta);
         await context.SaveChangesAsync();
 
-        var form = new MultipartFormDataContent();
-        form.Add(new StringContent(conta.Id.ToString()), "contaId");
+        using var form = CriarForm(conta.Id, "28/09/2026;REND PAGO APLIC AUT MAIS;0,01\n31/02/2026;COMPRA;-10,00");
 
         // Act
         var response = await Client.PostAsync("/api/transacoes/importar", form);
+        var corpo = await response.Content.ReadAsStringAsync();
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        LerErros(corpo).Should().ContainSingle(e =>
+            e.Name == "arquivo" && e.Reason == "Linha 2: data inválida '31/02/2026'.");
+    }
+
+    [Fact]
+    public async Task Importar_SemArquivo_RetornaErroDoCampoArquivoComMensagemReal()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(Guid.NewGuid().ToString()), "contaId");
+
+        // Act
+        var response = await Client.PostAsync("/api/transacoes/importar", form);
+        var corpo = await response.Content.ReadAsStringAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        LerErros(corpo).Should().ContainSingle(e =>
+            e.Name == "arquivo" && e.Reason == "Arquivo CSV é obrigatório.");
+    }
+
+    [Fact]
+    public async Task Importar_ContaIdInvalido_RetornaErroDoCampoContaIdComMensagemReal()
+    {
+        // Arrange
+        await ClearDatabaseAsync();
+
+        using var form = new MultipartFormDataContent();
+        var arquivo = new ByteArrayContent(Encoding.UTF8.GetBytes(CsvItau));
+        arquivo.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        form.Add(arquivo, "arquivo", "extrato.csv");
+        form.Add(new StringContent("nao-e-guid"), "contaId");
+
+        // Act
+        var response = await Client.PostAsync("/api/transacoes/importar", form);
+        var corpo = await response.Content.ReadAsStringAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        LerErros(corpo).Should().ContainSingle(e =>
+            e.Name == "contaId" && e.Reason == "Conta é obrigatória e deve ser um Guid válido.");
     }
 
     [Fact]
@@ -315,7 +367,8 @@ public class ImportarTransacoesTests(PostgresFixture fixture) : IntegrationTestB
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        corpo.Should().Contain("\"reason\":\"contaId\"");
+        var erros = LerErros(corpo);
+        erros.Should().ContainSingle(e => e.Name == "contaId" && e.Reason == "A conta selecionada está inativa.");
 
         await using var contextAssertScope = CreateAsyncScope();
         var contextAssert = contextAssertScope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();
@@ -344,7 +397,8 @@ public class ImportarTransacoesTests(PostgresFixture fixture) : IntegrationTestB
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        corpo.Should().Contain("\"reason\":\"arquivo\"");
+        var erros = LerErros(corpo);
+        erros.Should().ContainSingle(e => e.Name == "arquivo" && e.Reason == "O arquivo CSV não pode exceder 50 MiB.");
 
         await using var contextAssertScope = CreateAsyncScope();
         var contextAssert = contextAssertScope.ServiceProvider.GetRequiredService<FinanceiroDbContext>();

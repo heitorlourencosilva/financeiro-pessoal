@@ -243,6 +243,27 @@ public sealed class ImportarTransacoesBlazorTests
         corte.Markup.Should().NotContain("importada(s) com sucesso");
     }
 
+    [Fact]
+    public async Task ImportarTransacoes_Erro400ComErrorsEmArrayMostraMensagemRealSemHttp400()
+    {
+        await using var contexto = CriarContexto(_ => Resposta(
+            HttpStatusCode.BadRequest,
+            """{"type":"x","title":"Bad Request","status":400,"detail":"Linha 2: data inválida '31/02/2026'.","errors":[{"name":"arquivo","reason":"Linha 2: data inválida '31/02/2026'."}]}"""));
+        var corte = contexto.Render<ImportarTransacoes>();
+        corte.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("conteudo", "invalido.csv", contentType: "text/csv"));
+
+        Botao(corte, "Importar arquivo").Click();
+
+        corte.WaitForAssertion(() =>
+        {
+            var alerta = corte.Find("[role=alert]").TextContent;
+            alerta.Should().Contain("Não foi possível importar o arquivo. Linha 2: data inválida '31/02/2026'.");
+            alerta.Should().NotContain("HTTP 400");
+            alerta.Should().NotContain("\"errors\"");
+        });
+    }
+
     private static BunitContext CriarContexto(Func<HttpRequestMessage, HttpResponseMessage> responder)
     {
         var contexto = new BunitContext();

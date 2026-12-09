@@ -183,7 +183,7 @@
             });
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = await MensagemErroAsync(resposta, "Não foi possível salvar a regra");
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível salvar a regra");
                 return false;
             }
 
@@ -232,7 +232,7 @@
             });
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = await MensagemErroAsync(resposta, "Não foi possível salvar a regra");
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível salvar a regra");
                 return false;
             }
 
@@ -250,7 +250,7 @@
             using var resposta = await client.PutAsync($"/api/regras-classificacao/{id}/desativar", null);
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = await MensagemErroAsync(resposta, "Não foi possível desativar a regra");
+                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível desativar a regra");
                 return false;
             }
 
@@ -283,56 +283,6 @@
         var client = HttpClientFactory.CreateClient();
         client.BaseAddress = new Uri(Navigation.BaseUri);
         return client;
-    }
-
-    private static async Task<string> MensagemErroAsync(HttpResponseMessage resposta, string padrao)
-    {
-        var corpo = await resposta.Content.ReadAsStringAsync();
-        var detalhe = ExtrairDetalhe(corpo);
-        return string.IsNullOrWhiteSpace(detalhe)
-            ? $"{padrao} ({(int)resposta.StatusCode})."
-            : $"{padrao}. {detalhe}";
-    }
-
-    private static string? ExtrairDetalhe(string corpo)
-    {
-        if (string.IsNullOrWhiteSpace(corpo))
-            return null;
-
-        try
-        {
-            using var documento = System.Text.Json.JsonDocument.Parse(corpo);
-            var raiz = documento.RootElement;
-            foreach (var nome in new[] { "errors", "detail", "title" })
-            {
-                var propriedade = raiz.EnumerateObject()
-                    .FirstOrDefault(p => string.Equals(p.Name, nome, StringComparison.OrdinalIgnoreCase));
-                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Undefined)
-                    continue;
-
-                if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.Object)
-                {
-                    var mensagens = propriedade.Value.EnumerateObject()
-                        .SelectMany(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array
-                            ? p.Value.EnumerateArray().Where(v => v.ValueKind == System.Text.Json.JsonValueKind.String)
-                                .Select(v => v.GetString())
-                            : []);
-                    var agrupadas = string.Join(" ", mensagens.Where(m => !string.IsNullOrWhiteSpace(m)));
-                    if (!string.IsNullOrWhiteSpace(agrupadas))
-                        return agrupadas;
-                }
-                else if (propriedade.Value.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    return propriedade.Value.GetString();
-                }
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return corpo;
-        }
-
-        return corpo;
     }
 
     public sealed record RegraItem(

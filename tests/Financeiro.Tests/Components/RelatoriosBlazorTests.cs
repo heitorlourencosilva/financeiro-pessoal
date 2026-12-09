@@ -209,6 +209,48 @@ public sealed class RelatoriosBlazorTests
             .Should().Contain(tagId);
     }
 
+    [Fact]
+    public async Task RevisaoTransacoes_ClassificarComErro400ExibeMensagemDaApiNoAlerta()
+    {
+        // Arrange
+        const string categoriaId = "c22a655b-0741-44b2-96a1-08214711bf8a";
+        const string transacaoId = "b68ef6f8-d104-497b-bdc2-68ae71704594";
+        const string pendentesJson = $$"""
+            [{
+              "id":"{{transacaoId}}","data":"2026-11-20","descricao":"Compra","descricaoNormalizada":"compra",
+              "valor":12.5,"moeda":"BRL","natureza":1,"contaId":"123a655b-0741-44b2-96a1-08214711bf8a",
+              "contaNome":"Carteira","categoriaId":"{{categoriaId}}","categoriaNome":"Alimentação","contexto":0,"pessoa":0,
+              "classificada":false,"observacao":null,"importadaEm":"2026-11-20T12:00:00Z","classificadaEm":null
+            }]
+            """;
+        const string categoriasJson = $$"""[{"id":"{{categoriaId}}","nome":"Alimentação","categoriaPaiId":null}]""";
+        await using var contexto = CriarContextoComGravacao(request =>
+        {
+            var caminho = request.RequestUri!.AbsolutePath;
+            if (request.Method == HttpMethod.Get && caminho == "/api/categorias")
+                return Resposta(HttpStatusCode.OK, categoriasJson);
+            if (request.Method == HttpMethod.Get && caminho == "/api/transacoes/pendentes")
+                return Resposta(HttpStatusCode.OK, pendentesJson);
+            if (request.Method == HttpMethod.Put && caminho == $"/api/transacoes/{transacaoId}/classificar")
+                return Resposta(HttpStatusCode.BadRequest,
+                    """{"errors":[{"name":"categoriaId","reason":"A categoria informada está inativa."}]}""");
+            return Resposta(HttpStatusCode.OK, "[]");
+        });
+        var corte = contexto.Render<RevisaoTransacoes>();
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("compra"));
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").Single(button => button.TextContent.Contains("Classificar")).Click());
+        corte.WaitForAssertion(() => corte.Markup.Should().Contain("Salvar classificação"));
+
+        // Act
+        await corte.InvokeAsync(() =>
+            corte.FindAll("button").Single(button => button.TextContent.Contains("Salvar classificação")).Click());
+
+        // Assert
+        corte.WaitForAssertion(() =>
+            corte.Find("[role=alert]").TextContent.Should().Contain("A categoria informada está inativa."));
+    }
+
     private static BunitContext CriarContexto(string json)
     {
         var contexto = new BunitContext();
