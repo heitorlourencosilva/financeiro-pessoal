@@ -75,7 +75,7 @@ public class CriarValidator : Validator<Criar.FeatureRequest>
             .MaximumLength(200).WithMessage("A descrição deve ter no máximo 200 caracteres.");
 
         RuleFor(r => r.Valor)
-            .GreaterThan(0).WithMessage("O valor deve ser maior que zero.");
+            .ValorDeTransacaoValido();
 
         RuleFor(r => r.Natureza)
             .IsInEnum().WithMessage("A natureza da transação é inválida.");
