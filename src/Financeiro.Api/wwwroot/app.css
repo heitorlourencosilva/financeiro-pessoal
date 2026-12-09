@@ -535,3 +535,67 @@ body {
     width: 0.6rem;
     border-top: 1px solid var(--finance-line);
 }
+
+/* Acessibilidade: link de pular e foco de teclado visível */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+}
+
+.skip-link:focus {
+    left: 8px;
+    top: 8px;
+    z-index: 10000;
+    background: var(--finance-paper);
+    color: var(--finance-ink);
+    padding: 8px 12px;
+    outline: 2px solid var(--finance-green);
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.mud-button-root:focus-visible,
+.mud-icon-button:focus-visible,
+.mud-nav-link:focus-visible,
+.mud-select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--finance-green) !important;
+    outline-offset: 2px;
+}
+
+.navigation-drawer a:focus-visible,
+.navigation-drawer button:focus-visible,
+.navigation-drawer [role="button"]:focus-visible,
+.navigation-drawer .mud-nav-link:focus-visible,
+.navigation-drawer [tabindex]:focus-visible {
+    outline: 2px solid #9fd3b4 !important;
+    outline-offset: 2px;
+}
+
+main:focus,
+main:focus-visible {
+    outline: none !important;
+}
+
+/* Elementos com foco programático (h1 do FocusOnNavigate, main) não desenham anel. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+    outline: none !important;
+}
+
+/* Campos MudBlazor já indicam foco pelo sublinhado; o anel encostaria no rótulo. */
+.mud-input input:focus-visible,
+.mud-input textarea:focus-visible,
+.mud-input .mud-input-slot:focus-visible,
+.mud-select:focus-visible {
+    outline: none !important;
+}
+
+.mud-input.mud-input-underline:focus-within:not(.mud-disabled):after {
+    transform: scaleX(1);
+}

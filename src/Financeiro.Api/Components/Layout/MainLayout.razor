@@ -1,8 +1,12 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 <MudThemeProvider Theme="_tema" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
+
+<a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
 
 <MudLayout>
     <MudAppBar Elevation="0" Color="Color.Transparent" Class="topbar">
@@ -28,7 +32,7 @@
             </MudNavLink>
 
             <MudText Typo="Typo.caption" Class="nav-section">Movimentações</MudText>
-            <MudNavLink Href="/transacoes" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SwapHoriz">
+            <MudNavLink Href="/transacoes" Match="@(_emEdicaoTransacao ? NavLinkMatch.Prefix : NavLinkMatch.All)" Icon="@Icons.Material.Filled.SwapHoriz">
                 Transações
             </MudNavLink>
             <MudNavLink Href="/transacoes/nova" Icon="@Icons.Material.Filled.AddCircleOutline">
@@ -54,7 +58,9 @@
         </MudNavMenu>
     </MudDrawer>
     <MudMainContent Class="main-content">
-        @Body
+        <main id="conteudo" tabindex="-1">
+            @Body
+        </main>
     </MudMainContent>
 </MudLayout>
 
@@ -87,6 +93,33 @@
             Dark = "#17211b"
         }
     };
+
+    private bool _emEdicaoTransacao;
+
+    protected override void OnInitialized()
+    {
+        _emEdicaoTransacao = EhEdicaoDeTransacao(Navigation.Uri);
+        Navigation.LocationChanged += AoMudarLocalizacao;
+    }
+
+    private void AoMudarLocalizacao(object? sender, LocationChangedEventArgs e)
+    {
+        _emEdicaoTransacao = EhEdicaoDeTransacao(e.Location);
+        InvokeAsync(StateHasChanged);
+    }
+
+    // /transacoes/{id}/editar mantém o item "Transações" ativo; /transacoes/nova etc. não.
+    private bool EhEdicaoDeTransacao(string uri)
+    {
+        var caminho = Navigation.ToBaseRelativePath(uri).Split('?', '#')[0].TrimEnd('/');
+        var segmentos = caminho.Split('/');
+        return segmentos.Length == 3
+            && segmentos[0] == "transacoes"
+            && segmentos[1].Length > 0
+            && segmentos[2] == "editar";
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= AoMudarLocalizacao;
 
     private void AlternarMenu() => _menuAberto = !_menuAberto;
 }

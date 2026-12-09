@@ -1,0 +1,36 @@
+@page "/nao-encontrada"
+@page "/erro/{Codigo:int}"
+
+@if (EhNaoEncontrada)
+{
+    <PageTitle>Página não encontrada</PageTitle>
+}
+else
+{
+    <PageTitle>Não foi possível abrir esta página</PageTitle>
+}
+
+<section class="report-page">
+    <header class="report-header">
+        <div>
+            @if (EhNaoEncontrada)
+            {
+                <h1 class="mud-typography mud-typography-h4 report-title">Página não encontrada</h1>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Este endereço não existe no app. Confira o link ou volte para o início.</MudText>
+            }
+            else
+            {
+                <h1 class="mud-typography mud-typography-h4 report-title">Não foi possível abrir esta página</h1>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">O servidor respondeu com o código @Codigo.</MudText>
+            }
+        </div>
+    </header>
+
+    <a href="/" class="mud-button-root mud-button mud-button-filled mud-button-filled-primary mud-button-filled-size-medium mud-ripple">Voltar para o início</a>
+</section>
+
+@code {
+    [Parameter] public int? Codigo { get; set; }
+
+    private bool EhNaoEncontrada => Codigo is null or 404;
+}

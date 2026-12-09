@@ -50,7 +50,15 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Páginas 404 em HTML só fora da API: /api nunca recebe HTML.
+app.UseWhen(
+    ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    b => b.UseStatusCodePagesWithReExecute("/erro/{0}", createScopeForStatusCodePages: true));
+
 app.UseStaticFiles();
+
+// Roteamento explícito depois do status code pages, para que o re-execute reavalie o endpoint.
+app.UseRouting();
 app.UseAntiforgery();
 
 // FastEndpoints
