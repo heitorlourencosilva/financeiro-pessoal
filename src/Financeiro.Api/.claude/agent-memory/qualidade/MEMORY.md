@@ -1,0 +1,1 @@
+- [Problemas recorrentes em telas Blazor](feedback_recorrentes.md) — duplicacao de helpers HTTP, labels inline, testes bUnit frageis, docs sem atualizar
