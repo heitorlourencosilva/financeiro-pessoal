@@ -521,3 +521,17 @@ body {
 .valor-neutro {
     color: var(--finance-ink);
 }
+
+.mud-table-row.categoria-filha > td:first-child {
+    padding-left: 2rem;
+    position: relative;
+}
+
+.mud-table-row.categoria-filha > td:first-child::before {
+    content: "";
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    width: 0.6rem;
+    border-top: 1px solid var(--finance-line);
+}

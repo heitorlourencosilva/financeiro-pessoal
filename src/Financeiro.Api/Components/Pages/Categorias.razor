@@ -44,8 +44,8 @@
     }
     else
     {
-        <MudTable Items="_categorias" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
-                  Class="paper-table" aria-label="Categorias cadastradas">
+        <MudTable Items="_categoriasOrdenadas" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
+                  Class="paper-table" aria-label="Categorias cadastradas" RowClassFunc="ClasseLinha">
             <HeaderContent>
                 <MudTh>Categoria</MudTh>
                 <MudTh>Categoria pai</MudTh>
@@ -105,6 +105,7 @@
 
 @code {
     private CategoriaItem[] _categorias = [];
+    private CategoriaItem[] _categoriasOrdenadas = [];
     private string _novoNome = string.Empty;
     private Guid? _novaCategoriaPaiId;
     private Guid? _categoriaEmEdicaoId;
@@ -122,6 +123,7 @@
         {
             using var client = CriarClient();
             _categorias = await client.GetFromJsonAsync<CategoriaItem[]>("/api/categorias?incluirInativas=true") ?? [];
+            _categoriasOrdenadas = OrdenarHierarquia(_categorias);
         }
         catch (Exception)
         {
@@ -131,6 +133,33 @@
         {
             _carregando = false;
         }
+    }
+
+    private static string ClasseLinha(CategoriaItem categoria, int indice) =>
+        categoria.CategoriaPaiId is null ? string.Empty : "categoria-filha";
+
+    // Raízes em ordem alfabética, cada uma seguida de suas filhas; filhas sem pai na lista vão ao final.
+    private static CategoriaItem[] OrdenarHierarquia(CategoriaItem[] categorias)
+    {
+        var comparador = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), ignoreCase: true);
+        var ids = categorias.Select(c => c.Id).ToHashSet();
+        var filhasPorPai = categorias
+            .Where(c => c.CategoriaPaiId is { } pai && ids.Contains(pai))
+            .GroupBy(c => c.CategoriaPaiId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Nome, comparador).ToList());
+
+        var resultado = new List<CategoriaItem>(categorias.Length);
+        foreach (var raiz in categorias.Where(c => c.CategoriaPaiId is null).OrderBy(c => c.Nome, comparador))
+        {
+            resultado.Add(raiz);
+            if (filhasPorPai.TryGetValue(raiz.Id, out var filhas))
+                resultado.AddRange(filhas);
+        }
+
+        // Subcategorias cujo pai não está na lista, ou cujo pai também é subcategoria (não renderizado sob uma raiz).
+        var incluidas = resultado.Select(c => c.Id).ToHashSet();
+        resultado.AddRange(categorias.Where(c => !incluidas.Contains(c.Id)).OrderBy(c => c.Nome, comparador));
+        return [.. resultado];
     }
 
     private string NomeCategoriaPai(Guid? categoriaPaiId)

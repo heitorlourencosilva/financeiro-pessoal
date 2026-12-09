@@ -58,6 +58,67 @@ public sealed class CategoriasBlazorTests
     }
 
     [Fact]
+    public async Task Categorias_ListaEmOrdemHierarquicaRaizSeguidaDasSuasSubcategorias()
+    {
+        // Arrange
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, CategoriasMistasJson()));
+
+        // Act
+        var corte = contexto.Render<Categorias>();
+
+        // Assert
+        corte.WaitForAssertion(() => corte.FindAll("tbody tr").Should().HaveCount(6));
+        var nomes = corte.FindAll("tbody tr")
+            .Select(linha => linha.QuerySelector("td")!.TextContent.Trim())
+            .ToArray();
+        nomes.Should().Equal("Alimentação", "Mercado", "Restaurantes", "Moradia", "Aluguel", "Energia");
+    }
+
+    [Fact]
+    public async Task Categorias_SubcategoriasTemClasseCategoriaFilhaERaizesNao()
+    {
+        // Arrange
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, CategoriasMistasJson()));
+
+        // Act
+        var corte = contexto.Render<Categorias>();
+
+        // Assert
+        corte.WaitForAssertion(() => corte.FindAll("tbody tr").Should().HaveCount(6));
+        var linhas = corte.FindAll("tbody tr")
+            .ToDictionary(l => l.QuerySelector("td")!.TextContent.Trim(), l => l.ClassList.Contains("categoria-filha"));
+        linhas["Alimentação"].Should().BeFalse();
+        linhas["Moradia"].Should().BeFalse();
+        linhas["Mercado"].Should().BeTrue();
+        linhas["Restaurantes"].Should().BeTrue();
+        linhas["Aluguel"].Should().BeTrue();
+        linhas["Energia"].Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Categorias_SubcategoriaComPaiForaDaListaApareceAoFinalSemQuebrar()
+    {
+        // Arrange
+        const string json = """
+            [
+              {"id":"d4444444-4444-4444-4444-444444444444","nome":"Orfã","categoriaPaiId":"e5555555-5555-5555-5555-555555555555","ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+              {"id":"a1111111-1111-1111-1111-111111111111","nome":"Moradia","categoriaPaiId":null,"ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+              {"id":"b2222222-2222-2222-2222-222222222222","nome":"Aluguel","categoriaPaiId":"a1111111-1111-1111-1111-111111111111","ativa":true,"criadaEm":"2026-01-01T00:00:00Z"}
+            ]
+            """;
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, json));
+
+        // Act
+        var corte = contexto.Render<Categorias>();
+
+        // Assert
+        corte.WaitForAssertion(() => corte.FindAll("tbody tr").Should().HaveCount(3));
+        corte.FindAll("tbody tr")
+            .Select(linha => linha.QuerySelector("td")!.TextContent.Trim())
+            .Should().Equal("Moradia", "Aluguel", "Orfã");
+    }
+
+    [Fact]
     public async Task Categorias_CriarSemNomeMostraValidacaoSemChamarEndpoint()
     {
         await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, "[]"));
@@ -190,6 +251,17 @@ public sealed class CategoriasBlazorTests
           {"id":"{{CategoriaPaiId}}","nome":"Alimentação","categoriaPaiId":null,"ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
           {"id":"{{SubcategoriaId}}","nome":"Supermercado","categoriaPaiId":"{{CategoriaPaiId}}","ativa":true,"criadaEm":"2026-01-02T00:00:00Z"},
           {"id":"{{CategoriaInativaId}}","nome":"Transporte","categoriaPaiId":null,"ativa":false,"criadaEm":"2026-01-03T00:00:00Z"}
+        ]
+        """;
+
+    private static string CategoriasMistasJson() => """
+        [
+          {"id":"b0000000-0000-0000-0000-000000000003","nome":"Restaurantes","categoriaPaiId":"a0000000-0000-0000-0000-000000000001","ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+          {"id":"b0000000-0000-0000-0000-000000000004","nome":"Energia","categoriaPaiId":"a0000000-0000-0000-0000-000000000002","ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+          {"id":"a0000000-0000-0000-0000-000000000002","nome":"Moradia","categoriaPaiId":null,"ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+          {"id":"b0000000-0000-0000-0000-000000000002","nome":"Mercado","categoriaPaiId":"a0000000-0000-0000-0000-000000000001","ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+          {"id":"b0000000-0000-0000-0000-000000000005","nome":"Aluguel","categoriaPaiId":"a0000000-0000-0000-0000-000000000002","ativa":true,"criadaEm":"2026-01-01T00:00:00Z"},
+          {"id":"a0000000-0000-0000-0000-000000000001","nome":"Alimentação","categoriaPaiId":null,"ativa":true,"criadaEm":"2026-01-01T00:00:00Z"}
         ]
         """;
 
