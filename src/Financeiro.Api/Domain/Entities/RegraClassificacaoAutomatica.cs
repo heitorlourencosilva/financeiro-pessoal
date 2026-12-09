@@ -82,12 +82,14 @@ public sealed class RegraClassificacaoAutomatica
 
     public void Desativar()
     {
+        if (!Ativa) return;
         Ativa = false;
         AtualizadaEm = DateTime.UtcNow;
     }
 
     public void Reativar()
     {
+        if (Ativa) return;
         Ativa = true;
         AtualizadaEm = DateTime.UtcNow;
     }

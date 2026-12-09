@@ -98,11 +98,11 @@
 
     protected override async Task OnInitializedAsync() => await CarregarAsync();
 
-    private static DateOnly? ParseData(string? v) => DateOnly.TryParse(v, out var d) ? d : null;
-
     private async Task CarregarAsync()
     {
-        _erro = Periodos.ValidarIntervalo(ParseData(_dataInicio), ParseData(_dataFim));
+        Periodos.TentarLerData(_dataInicio, out var dataInicio);
+        Periodos.TentarLerData(_dataFim, out var dataFim);
+        _erro = Periodos.ValidarIntervalo(dataInicio, dataFim);
         if (_erro is not null) return;
 
         _carregando = true;
@@ -110,9 +110,9 @@
         try
         {
             var query = new List<string>();
-            if (DateOnly.TryParse(_dataInicio, out var inicio))
+            if (dataInicio is { } inicio)
                 query.Add($"dataInicio={inicio:yyyy-MM-dd}");
-            if (DateOnly.TryParse(_dataFim, out var fim))
+            if (dataFim is { } fim)
                 query.Add($"dataFim={fim:yyyy-MM-dd}");
 
             var url = "/api/relatorios/por-conta";

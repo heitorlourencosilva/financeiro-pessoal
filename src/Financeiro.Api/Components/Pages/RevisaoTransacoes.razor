@@ -86,7 +86,7 @@
                     }
 
                     <div class="classification-grid">
-                        <MudSelect T="string" Label="Natureza" ToStringFunc="@(v => Enum.TryParse<NaturezaTransacao>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_natureza" @bind-Open="_listaNatureza" Variant="Variant.Outlined">
+                        <MudSelect T="string" Label="Natureza" ToStringFunc="Rotulos.DeNome<NaturezaTransacao>" @bind-Value="_natureza" @bind-Open="_listaNatureza" Variant="Variant.Outlined">
                             @foreach (var natureza in Enum.GetNames<NaturezaTransacao>())
                             {
                                 <MudSelectItem T="string" Value="@natureza">@(Enum.Parse<NaturezaTransacao>(natureza).Rotulo())</MudSelectItem>
@@ -99,13 +99,13 @@
                                 <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="ContextoSel" @bind-Open="_listaContexto" Variant="Variant.Outlined">
+                        <MudSelect T="string" Label="Contexto" ToStringFunc="Rotulos.DeNome<Contexto>" @bind-Value="ContextoSel" @bind-Open="_listaContexto" Variant="Variant.Outlined">
                             @foreach (var contexto in Enum.GetNames<Contexto>())
                             {
                                 <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="PessoaSel" @bind-Open="_listaPessoa" Variant="Variant.Outlined">
+                        <MudSelect T="string" Label="Pessoa" ToStringFunc="Rotulos.DeNome<Pessoa>" @bind-Value="PessoaSel" @bind-Open="_listaPessoa" Variant="Variant.Outlined">
                             @foreach (var pessoa in Enum.GetNames<Pessoa>())
                             {
                                 <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>

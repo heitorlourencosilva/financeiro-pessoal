@@ -25,14 +25,14 @@
                 <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_contexto" Class="filter-field">
+        <MudSelect T="string" Label="Contexto" ToStringFunc="Rotulos.DeNome<Contexto>" @bind-Value="_contexto" Class="filter-field">
             <MudSelectItem T="string" Value="@string.Empty">Todos</MudSelectItem>
             @foreach (var contexto in Enum.GetNames<Contexto>())
             {
                 <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_pessoa" Class="filter-field">
+        <MudSelect T="string" Label="Pessoa" ToStringFunc="Rotulos.DeNome<Pessoa>" @bind-Value="_pessoa" Class="filter-field">
             <MudSelectItem T="string" Value="@string.Empty">Todas</MudSelectItem>
             @foreach (var pessoa in Enum.GetNames<Pessoa>())
             {
@@ -159,14 +159,14 @@
         }
     }
 
-    private static DateOnly? ParseData(string? v) => DateOnly.TryParse(v, out var d) ? d : null;
-
     private async Task CarregarAsync()
     {
         _erro = null;
         _selecionada = null;
 
-        _erro = Periodos.ValidarIntervalo(ParseData(_inicio), ParseData(_fim));
+        Periodos.TentarLerData(_inicio, out var dataInicio);
+        Periodos.TentarLerData(_fim, out var dataFim);
+        _erro = Periodos.ValidarIntervalo(dataInicio, dataFim);
         if (_erro is not null) return;
 
         _carregando = true;
@@ -174,8 +174,8 @@
         try
         {
             var query = new List<string>();
-            if (DateOnly.TryParse(_inicio, out var inicio)) query.Add($"dataInicio={inicio:yyyy-MM-dd}");
-            if (DateOnly.TryParse(_fim, out var fim)) query.Add($"dataFim={fim:yyyy-MM-dd}");
+            if (dataInicio is { } inicio) query.Add($"dataInicio={inicio:yyyy-MM-dd}");
+            if (dataFim is { } fim) query.Add($"dataFim={fim:yyyy-MM-dd}");
             if (!string.IsNullOrWhiteSpace(_categoriaId)) query.Add($"categoriaId={Uri.EscapeDataString(_categoriaId)}");
             if (!string.IsNullOrWhiteSpace(_contexto)) query.Add($"contexto={Uri.EscapeDataString(_contexto)}");
             if (!string.IsNullOrWhiteSpace(_pessoa)) query.Add($"pessoa={Uri.EscapeDataString(_pessoa)}");

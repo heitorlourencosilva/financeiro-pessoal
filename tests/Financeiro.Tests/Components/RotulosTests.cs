@@ -45,6 +45,53 @@ public class RotulosTests
     public void Pessoa_RetornaRotuloEmPortugues(Pessoa valor, string esperado) =>
         valor.Rotulo().Should().Be(esperado);
 
+    [Theory]
+    [InlineData(nameof(NaturezaTransacao.Despesa), "Despesa")]
+    [InlineData(nameof(NaturezaTransacao.Transferencia), "Transferência")]
+    public void DeNome_Natureza_NomeValidoRetornaRotulo(string nome, string esperado) =>
+        Rotulos.DeNome<NaturezaTransacao>(nome).Should().Be(esperado);
+
+    [Fact]
+    public void DeNome_TipoConta_NomeValidoRetornaRotulo() =>
+        Rotulos.DeNome<TipoConta>(nameof(TipoConta.CartaoCredito)).Should().Be(TipoConta.CartaoCredito.Rotulo());
+
+    [Fact]
+    public void DeNome_Contexto_NomeValidoRetornaRotulo() =>
+        Rotulos.DeNome<Contexto>(nameof(Contexto.YouTube)).Should().Be(Contexto.YouTube.Rotulo());
+
+    [Fact]
+    public void DeNome_Pessoa_NomeValidoRetornaRotulo() =>
+        Rotulos.DeNome<Pessoa>(nameof(Pessoa.Conjuge)).Should().Be("Cônjuge");
+
+    [Fact]
+    public void DeNome_TodosOsMembrosDeCadaEnum_BatemComRotulo()
+    {
+        foreach (var v in Enum.GetValues<NaturezaTransacao>())
+            Rotulos.DeNome<NaturezaTransacao>(v.ToString()).Should().Be(v.Rotulo());
+        foreach (var v in Enum.GetValues<TipoConta>())
+            Rotulos.DeNome<TipoConta>(v.ToString()).Should().Be(v.Rotulo());
+        foreach (var v in Enum.GetValues<Contexto>())
+            Rotulos.DeNome<Contexto>(v.ToString()).Should().Be(v.Rotulo());
+        foreach (var v in Enum.GetValues<Pessoa>())
+            Rotulos.DeNome<Pessoa>(v.ToString()).Should().Be(v.Rotulo());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void DeNome_NuloOuVazio_RetornaVazio(string? nome) =>
+        Rotulos.DeNome<NaturezaTransacao>(nome).Should().BeEmpty();
+
+    [Fact]
+    public void DeNome_NomeDesconhecido_RetornaOProprioTexto() =>
+        Rotulos.DeNome<Pessoa>("Desconhecido").Should().Be("Desconhecido");
+
+    [Theory]
+    [InlineData("99")]
+    [InlineData("-1")]
+    public void DeNome_NumeroQueNaoEMembro_RetornaOProprioTexto(string nome) =>
+        Rotulos.DeNome<NaturezaTransacao>(nome).Should().Be(nome);
+
     [Fact]
     public void TodosOsValoresDosEnumsPossuemTesteDeRotulo()
     {

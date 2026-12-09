@@ -45,4 +45,19 @@ public static class Rotulos
         Pessoa.Outro => "Outro",
         _ => valor.ToString()
     };
+
+    /// <summary>Rótulo de um membro do enum a partir do nome; vazio para nulo/vazio e o próprio texto se não for membro definido.</summary>
+    public static string DeNome<TEnum>(string? nome) where TEnum : struct, Enum
+    {
+        if (string.IsNullOrEmpty(nome)) return "";
+        if (!Enum.TryParse<TEnum>(nome, out var valor) || !Enum.IsDefined(valor)) return nome;
+        return valor switch
+        {
+            NaturezaTransacao e => e.Rotulo(),
+            TipoConta e => e.Rotulo(),
+            Contexto e => e.Rotulo(),
+            Pessoa e => e.Rotulo(),
+            _ => nome
+        };
+    }
 }

@@ -34,7 +34,7 @@
                           Variant="Variant.Outlined" />
             <MudNumericField T="decimal" Label="Valor" @bind-Value="_valor" Immediate="true"
                              Variant="Variant.Outlined" Format="N2" Culture="@_cultura" />
-            <MudSelect T="string" Label="Natureza" ToStringFunc="@(v => Enum.TryParse<NaturezaTransacao>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_natureza" Variant="Variant.Outlined">
+            <MudSelect T="string" Label="Natureza" ToStringFunc="Rotulos.DeNome<NaturezaTransacao>" @bind-Value="_natureza" Variant="Variant.Outlined">
                 @foreach (var natureza in Enum.GetNames<NaturezaTransacao>())
                 {
                     <MudSelectItem T="string" Value="@natureza">@(Enum.Parse<NaturezaTransacao>(natureza).Rotulo())</MudSelectItem>
@@ -47,13 +47,13 @@
                     <MudSelectItem T="string" Value="@conta.Id.ToString()">@RotuloConta(conta)</MudSelectItem>
                 }
             </MudSelect>
-            <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_contexto" Variant="Variant.Outlined">
+            <MudSelect T="string" Label="Contexto" ToStringFunc="Rotulos.DeNome<Contexto>" @bind-Value="_contexto" Variant="Variant.Outlined">
                 @foreach (var contexto in Enum.GetNames<Contexto>())
                 {
                     <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
                 }
             </MudSelect>
-            <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_pessoa" Variant="Variant.Outlined">
+            <MudSelect T="string" Label="Pessoa" ToStringFunc="Rotulos.DeNome<Pessoa>" @bind-Value="_pessoa" Variant="Variant.Outlined">
                 @foreach (var pessoa in Enum.GetNames<Pessoa>())
                 {
                     <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>

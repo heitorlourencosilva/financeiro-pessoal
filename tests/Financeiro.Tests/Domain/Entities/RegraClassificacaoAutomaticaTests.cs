@@ -74,4 +74,39 @@ public class RegraClassificacaoAutomaticaTests
         // Assert
         regra.Ativa.Should().BeTrue();
     }
+
+    [Fact]
+    public void Desativar_RegraJaInativa_NaoAlteraAtualizadaEm()
+    {
+        // Arrange
+        var regra = new RegraClassificacaoAutomatica(
+            "mercado", new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu, prioridade: 1);
+        regra.Desativar();
+        var antes = regra.AtualizadaEm;
+        Thread.Sleep(20);
+
+        // Act
+        regra.Desativar();
+
+        // Assert
+        regra.Ativa.Should().BeFalse();
+        regra.AtualizadaEm.Should().Be(antes);
+    }
+
+    [Fact]
+    public void Reativar_RegraJaAtiva_NaoAlteraAtualizadaEm()
+    {
+        // Arrange
+        var regra = new RegraClassificacaoAutomatica(
+            "mercado", new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu, prioridade: 1);
+        var antes = regra.AtualizadaEm;
+        Thread.Sleep(20);
+
+        // Act
+        regra.Reativar();
+
+        // Assert
+        regra.Ativa.Should().BeTrue();
+        regra.AtualizadaEm.Should().Be(antes);
+    }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Financeiro.Api.Components;
 using FluentAssertions;
 using Xunit;
@@ -52,5 +53,54 @@ public sealed class PeriodosTests
 
         inicio.Should().Be(new DateOnly(2026, 12, 12));
         fim.Should().Be(new DateOnly(2027, 1, 10));
+    }
+
+    [Theory]
+    [InlineData("pt-BR")]
+    [InlineData("en-US")]
+    [InlineData("")]
+    public void TentarLerData_FormatoIso_LeIndependenteDaCultura(string cultura)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(cultura);
+
+            Periodos.TentarLerData("2026-03-05", out var data).Should().BeTrue();
+
+            data.Should().Be(new DateOnly(2026, 3, 5));
+        }
+        finally { CultureInfo.CurrentCulture = original; }
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "05/03/2026")]
+    [InlineData("en-US", "03/05/2026")]
+    [InlineData("pt-BR", "2026-13-01")]
+    [InlineData("pt-BR", "2026-02-30")]
+    [InlineData("pt-BR", "abc")]
+    [InlineData("pt-BR", "2026-3-5")]
+    public void TentarLerData_FormatoNaoIsoOuInvalido_RetornaFalso(string cultura, string valor)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(cultura);
+
+            Periodos.TentarLerData(valor, out var data).Should().BeFalse();
+
+            data.Should().BeNull();
+        }
+        finally { CultureInfo.CurrentCulture = original; }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void TentarLerData_NuloOuVazio_ValidoSemData(string? valor)
+    {
+        Periodos.TentarLerData(valor, out var data).Should().BeTrue();
+
+        data.Should().BeNull();
     }
 }

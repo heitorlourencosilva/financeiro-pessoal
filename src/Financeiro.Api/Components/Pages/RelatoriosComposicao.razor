@@ -81,15 +81,17 @@
 
     private async Task CarregarAsync()
     {
-        _erro = Periodos.ValidarIntervalo(ParseData(_inicio), ParseData(_fim));
+        Periodos.TentarLerData(_inicio, out var dataInicio);
+        Periodos.TentarLerData(_fim, out var dataFim);
+        _erro = Periodos.ValidarIntervalo(dataInicio, dataFim);
         if (_erro is not null) return;
 
         _carregando = true;
         try
         {
             var query = new List<string>();
-            if (DateOnly.TryParse(_inicio, out var inicio)) query.Add($"dataInicio={inicio:yyyy-MM-dd}");
-            if (DateOnly.TryParse(_fim, out var fim)) query.Add($"dataFim={fim:yyyy-MM-dd}");
+            if (dataInicio is { } inicio) query.Add($"dataInicio={inicio:yyyy-MM-dd}");
+            if (dataFim is { } fim) query.Add($"dataFim={fim:yyyy-MM-dd}");
             var url = "/api/relatorios/composicao" + (query.Count == 0 ? "" : "?" + string.Join("&", query));
             using var client = HttpClientFactory.CreateClient();
             client.BaseAddress = new Uri(Navigation.BaseUri);
@@ -101,8 +103,6 @@
         }
         finally { _carregando = false; }
     }
-
-    private static DateOnly? ParseData(string? v) => DateOnly.TryParse(v, out var d) ? d : null;
 
     private static string Formatar(decimal valor) =>
         valor.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));

@@ -91,14 +91,18 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   categoria estiver inativa) com botão "Reativar" na tela. Regras: erro antigo some ao recarregar com sucesso.
   Revisão: sugestão que chega com o painel fechado é descartada. Paginador de Transações com aria-labels em
   português via `MudLocalizer` pt-BR (`Components/MudBlazorPtBr.cs`, só as 4 chaves do `MudTablePager` por ora).
+- 2026-12-09 — Refatorações sem mudança visível: `Rotulos.DeNome<TEnum>` no lugar das lambdas `ToStringFunc`;
+  `Periodos.TentarLerData` (só `yyyy-MM-dd`, cultura invariante) em Composição, Por conta e Transações; regra
+  desativar/reativar no mesmo estado não altera `AtualizadaEm`; Desativar/Reativar da tela com método comum.
+  Formulário de Nova/Editar transação não foi unificado: diferem em Data imediata, Observação, conta inativa e
+  `ContaOpcao` próprios — custo maior que o ganho.
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
-- Período: `ParseData` repetido em Composição, Por conta e Transações, e a checagem início > fim repetida em
-  4 endpoints; `DateOnly.TryParse` depende da cultura (o valor vem em `yyyy-MM-dd`).
+- Período: checagem início > fim repetida em 4 endpoints; Nova/Editar transação, Comparação e Fluxo de caixa ainda
+  usam `DateOnly.TryParse` dependente da cultura (as demais telas usam `Periodos.TentarLerData`).
 - Paginação de Transações: a paginação é no cliente (a API ainda devolve tudo do período).
 - Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
-- Regras: `aria-label` por linha na edição inline; `ReativarAsync`/`DesativarAsync` quase idênticos; desativar/reativar
-  regra no mesmo estado atualiza `AtualizadaEm` sem mudança real.
+- Regras: `aria-label` por linha na edição inline.
 - Revisão: `MudAlert` pode renderizar `role="alert"` apesar de `role="status"`; `catch (Exception)` sem log; falta
   teste de exceção de rede.
 - Edição de transação: carga só em `OnInitializedAsync`; formulário duplicado com `NovaTransacao.razor` (extrair
@@ -113,8 +117,7 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   do ativo (diferença só pelo indicador).
 - Natureza na classificação: sugestão não é recarregada ao trocar a natureza no painel (só ao reabrir); não há
   registro de que a natureza foi corrigida (auditoria); sem aviso de que a troca altera relatórios.
-- Rótulos: lambda `ToStringFunc` com `Enum.TryParse` repetida em ~12 selects (extrair helper em `Rotulos`, com
-  `Enum.IsDefined`).
+- Rótulos: `Rotulos.DeNome<TEnum>` despacha por `switch` fixo nos 4 enums; um enum novo cai no texto cru.
 - Categorias: sem teste para ciclo (A↔B) e neto (A→B→C) na ordenação (hoje caem no final, sem perder linha);
   órfãs também recebem recuo; hierarquia só visual (a coluna "Categoria pai" informa leitores de tela);
   comparador pt-BR criado a cada carga.

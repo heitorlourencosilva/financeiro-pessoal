@@ -29,13 +29,13 @@
                 <MudSelectItem T="Guid?" Value="@((Guid?)categoria.Id)">@categoria.Nome</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_novoContexto" Variant="Variant.Outlined">
+        <MudSelect T="string" Label="Contexto" ToStringFunc="Rotulos.DeNome<Contexto>" @bind-Value="_novoContexto" Variant="Variant.Outlined">
             @foreach (var contexto in Enum.GetNames<Contexto>())
             {
                 <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_novaPessoa" Variant="Variant.Outlined">
+        <MudSelect T="string" Label="Pessoa" ToStringFunc="Rotulos.DeNome<Pessoa>" @bind-Value="_novaPessoa" Variant="Variant.Outlined">
             @foreach (var pessoa in Enum.GetNames<Pessoa>())
             {
                 <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>
@@ -250,36 +250,25 @@
         });
     }
 
-    private async Task DesativarAsync(Guid id)
+    private Task DesativarAsync(Guid id) =>
+        AlterarSituacaoAsync(id, "desativar", "Regra desativada.", "Não foi possível desativar a regra");
+
+    private Task ReativarAsync(Guid id) =>
+        AlterarSituacaoAsync(id, "reativar", "Regra reativada.", "Não foi possível reativar a regra");
+
+    private async Task AlterarSituacaoAsync(Guid id, string rota, string mensagemSucesso, string prefixoErro)
     {
         _erro = null;
         await ExecutarAlteracaoAsync(async client =>
         {
-            using var resposta = await client.PutAsync($"/api/regras-classificacao/{id}/desativar", null);
+            using var resposta = await client.PutAsync($"/api/regras-classificacao/{id}/{rota}", null);
             if (!resposta.IsSuccessStatusCode)
             {
-                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível desativar a regra");
+                _erro = await ErrosApi.MensagemAsync(resposta, prefixoErro);
                 return false;
             }
 
-            Snackbar.Add("Regra desativada.", Severity.Success);
-            return true;
-        });
-    }
-
-    private async Task ReativarAsync(Guid id)
-    {
-        _erro = null;
-        await ExecutarAlteracaoAsync(async client =>
-        {
-            using var resposta = await client.PutAsync($"/api/regras-classificacao/{id}/reativar", null);
-            if (!resposta.IsSuccessStatusCode)
-            {
-                _erro = await ErrosApi.MensagemAsync(resposta, "Não foi possível reativar a regra");
-                return false;
-            }
-
-            Snackbar.Add("Regra reativada.", Severity.Success);
+            Snackbar.Add(mensagemSucesso, Severity.Success);
             return true;
         });
     }
