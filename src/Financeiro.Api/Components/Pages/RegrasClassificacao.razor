@@ -29,16 +29,16 @@
                 <MudSelectItem T="Guid?" Value="@((Guid?)categoria.Id)">@categoria.Nome</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Contexto" @bind-Value="_novoContexto" Variant="Variant.Outlined">
+        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_novoContexto" Variant="Variant.Outlined">
             @foreach (var contexto in Enum.GetNames<Contexto>())
             {
-                <MudSelectItem T="string" Value="@contexto">@contexto</MudSelectItem>
+                <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Pessoa" @bind-Value="_novaPessoa" Variant="Variant.Outlined">
+        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_novaPessoa" Variant="Variant.Outlined">
             @foreach (var pessoa in Enum.GetNames<Pessoa>())
             {
-                <MudSelectItem T="string" Value="@pessoa">@pessoa</MudSelectItem>
+                <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>
             }
         </MudSelect>
         <MudNumericField T="int" Label="Prioridade" @bind-Value="_novaPrioridade" Variant="Variant.Outlined" />
@@ -80,8 +80,8 @@
                     <MudTd DataLabel="Descrição">@context.DescricaoCorrespondenciaNormalizada</MudTd>
                 }
                 <MudTd DataLabel="Categoria">@context.CategoriaNome</MudTd>
-                <MudTd DataLabel="Contexto">@context.Contexto</MudTd>
-                <MudTd DataLabel="Pessoa">@context.Pessoa</MudTd>
+                <MudTd DataLabel="Contexto">@context.Contexto.Rotulo()</MudTd>
+                <MudTd DataLabel="Pessoa">@context.Pessoa.Rotulo()</MudTd>
                 <MudTd DataLabel="Prioridade">@context.Prioridade</MudTd>
                 <MudTd DataLabel="Situação">@(context.Ativa ? "Ativa" : "Inativa")</MudTd>
                 <MudTd DataLabel="Ações">

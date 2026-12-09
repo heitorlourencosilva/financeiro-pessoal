@@ -23,10 +23,10 @@
         <MudText Typo="Typo.h6" Class="account-form-heading">Criar conta</MudText>
         <MudTextField T="string" Label="Nome da conta" @bind-Value="_novoNome" MaxLength="100"
                       Variant="Variant.Outlined" Immediate="true" />
-        <MudSelect T="TipoConta" Label="Tipo de conta" @bind-Value="_novoTipo" Variant="Variant.Outlined">
+        <MudSelect T="TipoConta" Label="Tipo de conta" ToStringFunc="RotuloTipo" @bind-Value="_novoTipo" Variant="Variant.Outlined">
             @foreach (var tipo in Enum.GetValues<TipoConta>())
             {
-                <MudSelectItem T="TipoConta" Value="@tipo">@tipo</MudSelectItem>
+                <MudSelectItem T="TipoConta" Value="@tipo">@tipo.Rotulo()</MudSelectItem>
             }
         </MudSelect>
         <MudTextField T="string" Label="Instituição (opcional)" @bind-Value="_novaInstituicao" MaxLength="100"
@@ -66,7 +66,7 @@
                 {
                     <MudTd DataLabel="Conta">@context.Nome</MudTd>
                 }
-                <MudTd DataLabel="Tipo">@context.Tipo</MudTd>
+                <MudTd DataLabel="Tipo">@context.Tipo.Rotulo()</MudTd>
                 <MudTd DataLabel="Instituição">@(context.Instituicao ?? "—")</MudTd>
                 <MudTd DataLabel="Situação">@(context.Ativa ? "Ativa" : "Inativa")</MudTd>
                 <MudTd DataLabel="Ações">
@@ -110,6 +110,8 @@
     private ContaItem[] _contas = [];
     private string _novoNome = string.Empty;
     private TipoConta _novoTipo = TipoConta.ContaCorrente;
+
+    private static string? RotuloTipo(TipoConta tipo) => tipo.Rotulo();
     private string? _novaInstituicao;
     private Guid? _contaEmEdicaoId;
     private string _nomeEmEdicao = string.Empty;

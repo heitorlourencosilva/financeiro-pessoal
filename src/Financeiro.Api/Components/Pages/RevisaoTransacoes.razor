@@ -10,7 +10,7 @@
 <section class="report-page">
     <header class="report-header">
         <div>
-            <MudText Typo="Typo.h4" Class="report-title">Revisão</MudText>
+            <h1 class="mud-typography mud-typography-h4 report-title" tabindex="-1" @ref="_titulo">Revisão</h1>
             <MudText Typo="Typo.body2" Color="Color.Secondary">Classifique transações pendentes ou mantenha os dados sem classificação.</MudText>
         </div>
         <MudButton Variant="Variant.Outlined" Color="Color.Dark" StartIcon="@Icons.Material.Filled.Refresh"
@@ -28,7 +28,7 @@
     else
     {
         <MudTable Items="_pendentes" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
-                  Class="paper-table" aria-label="Fila de revisão">
+                  Class="paper-table" aria-label="Fila de revisão" RowClassFunc="ClasseLinha">
             <ToolBarContent>
                 <MudText Typo="Typo.h6">@(_pendentes.Length) pendente(s)</MudText>
             </ToolBarContent>
@@ -36,6 +36,7 @@
                 <MudTh>Data</MudTh>
                 <MudTh>Descrição</MudTh>
                 <MudTh>Conta</MudTh>
+                <MudTh>Natureza</MudTh>
                 <MudTh>Valor</MudTh>
                 <MudTh>Ação</MudTh>
             </HeaderContent>
@@ -43,9 +44,11 @@
                 <MudTd DataLabel="Data">@context.Data.ToString("dd/MM/yyyy")</MudTd>
                 <MudTd DataLabel="Descrição">@context.DescricaoNormalizada</MudTd>
                 <MudTd DataLabel="Conta">@context.ContaNome</MudTd>
+                <MudTd DataLabel="Natureza">@context.Natureza.Rotulo()</MudTd>
                 <MudTd DataLabel="Valor">@Formatar(context.Valor)</MudTd>
                 <MudTd DataLabel="Ação">
                     <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
+                               @ref="RefBotao(context.Id).Botao"
                                OnClick="@(() => Selecionar(context))">Classificar</MudButton>
                     <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small"
                                    aria-label="Excluir transação" Disabled="_excluindo"
@@ -61,76 +64,87 @@
 
         @if (_selecionada is not null)
         {
-            <aside class="classification-panel" aria-label="Classificação da transação">
-                <div class="classification-heading">
-                    <div>
-                        <MudText Typo="Typo.h6">@_selecionada.DescricaoNormalizada</MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary">
-                            @_selecionada.Data.ToString("dd/MM/yyyy") · @_selecionada.ContaNome · @Formatar(_selecionada.Valor)
-                        </MudText>
+            <div class="classification-backdrop" @onclick="Fechar"></div>
+            <aside class="classification-panel" aria-label="Classificação da transação" role="dialog"
+                   aria-modal="true" aria-labelledby="classificacao-titulo" tabindex="-1"
+                   @ref="_painel" @onkeydown="AoPressionarTecla">
+                <MudFocusTrap DefaultFocus="DefaultFocus.None">
+                    <div class="classification-heading">
+                        <div>
+                            <MudText Typo="Typo.h6" id="classificacao-titulo">@_selecionada.DescricaoNormalizada</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                @_selecionada.Data.ToString("dd/MM/yyyy") · @_selecionada.ContaNome · @Formatar(_selecionada.Valor)
+                            </MudText>
+                        </div>
+                        <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Fechar classificação"
+                                       OnClick="Fechar" />
                     </div>
-                    <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Fechar classificação"
-                                   OnClick="Fechar" />
-                </div>
 
-                @if (!string.IsNullOrWhiteSpace(_avisoSugestao))
-                {
-                    <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Text" role="status">@_avisoSugestao</MudAlert>
-                }
-
-                <div class="classification-grid">
-                    <MudSelect T="string" Label="Categoria" @bind-Value="_categoriaId" Variant="Variant.Outlined"
-                               ToStringFunc="NomeCategoria">
-                        @foreach (var categoria in _categorias)
-                        {
-                            <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
-                        }
-                    </MudSelect>
-                    <MudSelect T="string" Label="Contexto" @bind-Value="_contexto" Variant="Variant.Outlined">
-                        @foreach (var contexto in Enum.GetNames<Contexto>())
-                        {
-                            <MudSelectItem T="string" Value="@contexto">@contexto</MudSelectItem>
-                        }
-                    </MudSelect>
-                    <MudSelect T="string" Label="Pessoa" @bind-Value="_pessoa" Variant="Variant.Outlined">
-                        @foreach (var pessoa in Enum.GetNames<Pessoa>())
-                        {
-                            <MudSelectItem T="string" Value="@pessoa">@pessoa</MudSelectItem>
-                        }
-                    </MudSelect>
-                </div>
-
-                <fieldset class="tag-picker">
-                    <legend>Tags</legend>
-                    @foreach (var tag in _tags)
+                    @if (!string.IsNullOrWhiteSpace(_avisoSugestao))
                     {
-                        <label>
-                            <input type="checkbox" checked="@_tagIds.Contains(tag.Id)"
-                                   @onchange="@(args => AlternarTag(tag.Id, args))" />
-                            @tag.Nome
-                        </label>
+                        <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Text" role="status">@_avisoSugestao</MudAlert>
                     }
-                    <div class="tag-create-form">
-                        <MudTextField T="string" Label="Nova tag" @bind-Value="_novaTag" MaxLength="100"
-                                      Variant="Variant.Outlined" Immediate="true" Required="true"
-                                      Disabled="_adicionandoTag || _salvando" />
+
+                    <div class="classification-grid">
+                        <MudSelect T="string" Label="Natureza" ToStringFunc="@(v => Enum.TryParse<NaturezaTransacao>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_natureza" @bind-Open="_listaNatureza" Variant="Variant.Outlined">
+                            @foreach (var natureza in Enum.GetNames<NaturezaTransacao>())
+                            {
+                                <MudSelectItem T="string" Value="@natureza">@(Enum.Parse<NaturezaTransacao>(natureza).Rotulo())</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="string" Label="Categoria" @bind-Value="_categoriaId" @bind-Open="_listaCategoria" Variant="Variant.Outlined"
+                                   ToStringFunc="NomeCategoria">
+                            @foreach (var categoria in _categorias)
+                            {
+                                <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_contexto" @bind-Open="_listaContexto" Variant="Variant.Outlined">
+                            @foreach (var contexto in Enum.GetNames<Contexto>())
+                            {
+                                <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_pessoa" @bind-Open="_listaPessoa" Variant="Variant.Outlined">
+                            @foreach (var pessoa in Enum.GetNames<Pessoa>())
+                            {
+                                <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+
+                    <fieldset class="tag-picker">
+                        <legend>Tags</legend>
+                        @foreach (var tag in _tags)
+                        {
+                            <label>
+                                <input type="checkbox" checked="@_tagIds.Contains(tag.Id)"
+                                       @onchange="@(args => AlternarTag(tag.Id, args))" />
+                                @tag.Nome
+                            </label>
+                        }
+                        <div class="tag-create-form">
+                            <MudTextField T="string" Label="Nova tag" @bind-Value="_novaTag" MaxLength="100"
+                                          Variant="Variant.Outlined" Immediate="true"
+                                          Disabled="_adicionandoTag || _salvando" />
+                            <MudButton Variant="Variant.Outlined" Color="Color.Dark"
+                                       OnClick="AdicionarTagAsync" Disabled="_adicionandoTag || _salvando">
+                                Adicionar tag
+                            </MudButton>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(_erroTag))
+                        {
+                            <div class="error-panel" role="alert">@_erroTag</div>
+                        }
+                    </fieldset>
+
+                    <div class="form-actions">
                         <MudButton Variant="Variant.Outlined" Color="Color.Dark"
-                                   OnClick="AdicionarTagAsync" Disabled="_adicionandoTag || _salvando">
-                            Adicionar tag
-                        </MudButton>
+                                   OnClick="DesclassificarAsync" Disabled="_salvando">Manter pendente</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Dark"
+                                   OnClick="ClassificarAsync" Disabled="_salvando">Salvar classificação</MudButton>
                     </div>
-                    @if (!string.IsNullOrWhiteSpace(_erroTag))
-                    {
-                        <div class="error-panel" role="alert">@_erroTag</div>
-                    }
-                </fieldset>
-
-                <div class="form-actions">
-                    <MudButton Variant="Variant.Outlined" Color="Color.Dark"
-                               OnClick="DesclassificarAsync" Disabled="_salvando">Manter pendente</MudButton>
-                    <MudButton Variant="Variant.Filled" Color="Color.Dark"
-                               OnClick="ClassificarAsync" Disabled="_salvando">Salvar classificação</MudButton>
-                </div>
+                </MudFocusTrap>
             </aside>
         }
     }
@@ -153,6 +167,94 @@
     private bool _salvando;
     private bool _adicionandoTag;
     private bool _excluindo;
+    private bool _focarPainel;
+    private ElementReference _painel;
+    private ElementReference _titulo;
+    private string _natureza = nameof(NaturezaTransacao.Despesa);
+    private bool _listaNatureza;
+    private bool _listaCategoria;
+    private bool _listaContexto;
+    private bool _listaPessoa;
+    private readonly Dictionary<Guid, BotaoRef> _botoesClassificar = [];
+    private Guid? _focarBotaoId;
+
+    private BotaoRef RefBotao(Guid id)
+    {
+        if (!_botoesClassificar.TryGetValue(id, out var referencia))
+            _botoesClassificar[id] = referencia = new BotaoRef();
+        return referencia;
+    }
+
+    private sealed class BotaoRef
+    {
+        private MudButton? _botao;
+
+        // Ignora null: o descarte do componente não deve recriar nem apagar a entrada.
+        public MudButton? Botao
+        {
+            get => _botao;
+            set
+            {
+                if (value is not null)
+                    _botao = value;
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focarPainel && _selecionada is not null)
+        {
+            _focarPainel = false;
+            _focarBotaoId = null;
+            await TentarFocarAsync(() => _painel.FocusAsync());
+            return;
+        }
+
+        _focarPainel = false;
+        if (_focarBotaoId is not { } botaoId)
+            return;
+
+        _focarBotaoId = null;
+        if (_pendentes.Any(t => t.Id == botaoId)
+            && _botoesClassificar.TryGetValue(botaoId, out var referencia)
+            && referencia.Botao is { } botao)
+        {
+            await TentarFocarAsync(() => botao.FocusAsync());
+        }
+        else
+        {
+            // A linha saiu da fila (ou o botão não existe mais): foco no título da página.
+            await TentarFocarAsync(() => _titulo.FocusAsync());
+        }
+    }
+
+    private static async Task TentarFocarAsync(Func<ValueTask> focar)
+    {
+        try
+        {
+            await focar();
+        }
+        catch (Exception)
+        {
+            // Foco é um aprimoramento de acessibilidade: falha de JS não deve quebrar a página.
+        }
+    }
+
+    private string ClasseLinha(TransacaoOpcao transacao, int indice) =>
+        _selecionada?.Id == transacao.Id ? "revisao-linha-selecionada" : string.Empty;
+
+    private void AoPressionarTecla(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape")
+            return;
+
+        // Escape com a lista de um select aberta fecha apenas a lista.
+        if (_listaNatureza || _listaCategoria || _listaContexto || _listaPessoa)
+            return;
+
+        Fechar();
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -176,6 +278,7 @@
 
     private async Task CarregarAsync()
     {
+        var anterior = _selecionada?.Id;
         _carregando = true;
         _erro = null;
         _selecionada = null;
@@ -193,13 +296,20 @@
         finally
         {
             _carregando = false;
+            var ids = _pendentes.Select(t => t.Id).ToHashSet();
+            foreach (var id in _botoesClassificar.Keys.Where(id => !ids.Contains(id)).ToList())
+                _botoesClassificar.Remove(id);
+            if (anterior is not null)
+                _focarBotaoId = anterior;
         }
     }
 
     private async Task Selecionar(TransacaoOpcao transacao)
     {
         _selecionada = transacao;
+        _focarPainel = true;
         _categoriaId = transacao.CategoriaId?.ToString() ?? string.Empty;
+        _natureza = transacao.Natureza.ToString();
         _contexto = transacao.Contexto.ToString();
         _pessoa = transacao.Pessoa.ToString();
         _tagIds.Clear();
@@ -240,6 +350,8 @@
 
     private void Fechar()
     {
+        _focarBotaoId = _selecionada?.Id;
+        _listaNatureza = _listaCategoria = _listaContexto = _listaPessoa = false;
         _selecionada = null;
         _avisoSugestao = null;
         _tagIds.Clear();
@@ -395,6 +507,7 @@
             var payload = new
             {
                 categoriaId,
+                natureza = Enum.Parse<NaturezaTransacao>(_natureza),
                 contexto = Enum.Parse<Contexto>(_contexto),
                 pessoa = Enum.Parse<Pessoa>(_pessoa),
                 tagIds = _tagIds.ToList()

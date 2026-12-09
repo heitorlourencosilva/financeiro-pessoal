@@ -58,8 +58,8 @@ public sealed class ContasBlazorTests
             Resposta(HttpStatusCode.OK, request.Method == HttpMethod.Get ? ContasJson() : "{}"));
         var corte = contexto.Render<Contas>();
 
-        corte.FindAll("input[type=text]")[0].Input("Conta nova");
-        corte.FindAll("input[type=text]")[1].Change("Banco novo");
+        CampoTexto(corte, "Nome da conta").Input("Conta nova");
+        CampoTexto(corte, "Instituição (opcional)").Change("Banco novo");
         Botao(corte, "Criar conta").Click();
 
         var handler = contexto.Services.GetRequiredService<RecordingHttpMessageHandler>();
@@ -69,8 +69,23 @@ public sealed class ContasBlazorTests
             request.Body.Contains("\"nome\":\"Conta nova\"") &&
             request.Body.Contains("\"tipo\":1") &&
             request.Body.Contains("\"instituicao\":\"Banco novo\""));
-        corte.WaitForAssertion(() => corte.Find("input[type=text]").GetAttribute("value").Should().BeEmpty());
+        corte.WaitForAssertion(() => CampoTexto(corte, "Nome da conta").GetAttribute("value").Should().BeEmpty());
     }
+
+    [Fact]
+    public async Task Contas_SelectDeTipoFechadoMostraRotuloEmPortugues()
+    {
+        await using var contexto = CriarContexto(_ => Resposta(HttpStatusCode.OK, "[]"));
+        var corte = contexto.Render<Contas>();
+
+        var label = corte.FindAll("label").First(l => l.TextContent.Trim() == "Tipo de conta");
+        var valor = label.Closest(".mud-input-control")!.QuerySelector("input")!.GetAttribute("value");
+
+        valor.Should().Be("Conta corrente");
+    }
+
+    private static AngleSharp.Dom.IElement CampoTexto(IRenderedComponent<Contas> corte, string rotulo) =>
+        corte.FindComponents<MudTextField<string>>().First(c => c.Instance.Label == rotulo).Find("input");
 
     [Fact]
     public async Task Contas_FalhaAoCriarExibeDetalheDaApi()

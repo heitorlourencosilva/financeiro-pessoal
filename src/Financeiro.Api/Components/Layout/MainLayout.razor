@@ -1,5 +1,5 @@
 @inherits LayoutComponentBase
-<MudThemeProvider />
+<MudThemeProvider Theme="_tema" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -28,7 +28,7 @@
             </MudNavLink>
 
             <MudText Typo="Typo.caption" Class="nav-section">Movimentações</MudText>
-            <MudNavLink Href="/transacoes" Icon="@Icons.Material.Filled.SwapHoriz">
+            <MudNavLink Href="/transacoes" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SwapHoriz">
                 Transações
             </MudNavLink>
             <MudNavLink Href="/transacoes/nova" Icon="@Icons.Material.Filled.AddCircleOutline">
@@ -60,6 +60,33 @@
 
 @code {
     private bool _menuAberto = true;
+
+    // Paleta alinhada às variáveis --finance-* de wwwroot/app.css.
+    private static readonly MudTheme _tema = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#1f5b43",
+            Secondary = "#657068",
+            Tertiary = "#bd654f",
+            TextPrimary = "#17211b",
+            TextSecondary = "#657068",
+            Background = "#f2f4ef",
+            Surface = "#fbfcfa",
+            AppbarBackground = "#f2f4ef",
+            AppbarText = "#17211b",
+            DrawerBackground = "#17211b",
+            DrawerText = "#cbd5cf",
+            DrawerIcon = "#91a096",
+            LinesDefault = "#d8ddd7",
+            TableLines = "#d8ddd7",
+            Divider = "#d8ddd7",
+            Error = "#b3412f",
+            Success = "#1f5b43",
+            Info = "#2f6f8f",
+            Dark = "#17211b"
+        }
+    };
 
     private void AlternarMenu() => _menuAberto = !_menuAberto;
 }

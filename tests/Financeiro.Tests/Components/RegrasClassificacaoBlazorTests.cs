@@ -32,7 +32,7 @@ public sealed class RegrasClassificacaoBlazorTests
         linhas[0].TextContent.Should().Contain("supermercado extra");
         linhas[0].TextContent.Should().Contain("Alimentação");
         linhas[0].TextContent.Should().Contain("Familiar");
-        linhas[0].TextContent.Should().Contain("Conjuge");
+        linhas[0].TextContent.Should().Contain("Cônjuge");
         linhas[0].TextContent.Should().Contain("10");
         linhas[0].TextContent.Should().Contain("Ativa");
         linhas[1].TextContent.Should().Contain("uber");

@@ -55,7 +55,7 @@ public sealed class SugestaoClassificacaoBlazorTests
         {
             ValorSelect(corte, "Categoria").Should().Be("Mercado");
             ValorSelect(corte, "Contexto").Should().Be("Familiar");
-            ValorSelect(corte, "Pessoa").Should().Be("Conjuge");
+            ValorSelect(corte, "Pessoa").Should().Be("Cônjuge");
         });
     }
 

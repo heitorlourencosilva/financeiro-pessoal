@@ -40,7 +40,7 @@ public sealed class EditarTransacaoBlazorTests
         ValorInput(corte, "Natureza").Should().Be("Despesa");
         ValorInput(corte, "Conta").Should().Be("Carteira");
         ValorInput(corte, "Contexto").Should().Be("Familiar");
-        ValorInput(corte, "Pessoa").Should().Be("Conjuge");
+        ValorInput(corte, "Pessoa").Should().Be("Cônjuge");
         ValorInput(corte, "Observação").Should().Be("obs original");
     }
 

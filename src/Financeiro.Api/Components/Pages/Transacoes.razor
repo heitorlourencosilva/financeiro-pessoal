@@ -10,7 +10,7 @@
 <section class="report-page">
     <header class="report-header">
         <div>
-            <MudText Typo="Typo.h4" Class="report-title">Transações</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h1" Class="report-title">Transações</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary">Lista analítica com filtros por período e classificação.</MudText>
         </div>
     </header>
@@ -25,18 +25,18 @@
                 <MudSelectItem T="string" Value="@categoria.Id.ToString()">@categoria.Nome</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Contexto" @bind-Value="_contexto" Class="filter-field">
+        <MudSelect T="string" Label="Contexto" ToStringFunc="@(v => Enum.TryParse<Contexto>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_contexto" Class="filter-field">
             <MudSelectItem T="string" Value="@string.Empty">Todos</MudSelectItem>
             @foreach (var contexto in Enum.GetNames<Contexto>())
             {
-                <MudSelectItem T="string" Value="@contexto">@contexto</MudSelectItem>
+                <MudSelectItem T="string" Value="@contexto">@(Enum.Parse<Contexto>(contexto).Rotulo())</MudSelectItem>
             }
         </MudSelect>
-        <MudSelect T="string" Label="Pessoa" @bind-Value="_pessoa" Class="filter-field">
+        <MudSelect T="string" Label="Pessoa" ToStringFunc="@(v => Enum.TryParse<Pessoa>(v, out var e) ? e.Rotulo() : v)" @bind-Value="_pessoa" Class="filter-field">
             <MudSelectItem T="string" Value="@string.Empty">Todas</MudSelectItem>
             @foreach (var pessoa in Enum.GetNames<Pessoa>())
             {
-                <MudSelectItem T="string" Value="@pessoa">@pessoa</MudSelectItem>
+                <MudSelectItem T="string" Value="@pessoa">@(Enum.Parse<Pessoa>(pessoa).Rotulo())</MudSelectItem>
             }
         </MudSelect>
         <MudSelect T="string" Label="Tag" @bind-Value="_tagId" Class="filter-field">
@@ -79,7 +79,7 @@
                 <MudTd DataLabel="Descrição">@context.DescricaoNormalizada</MudTd>
                 <MudTd DataLabel="Conta">@context.ContaNome</MudTd>
                 <MudTd DataLabel="Categoria">@(context.CategoriaNome ?? "Não classificada")</MudTd>
-                <MudTd DataLabel="Natureza">@context.Natureza</MudTd>
+                <MudTd DataLabel="Natureza">@context.Natureza.Rotulo()</MudTd>
                 <MudTd DataLabel="Valor"><span class="@ValorClasse(context)">@Formatar(context.Valor)</span></MudTd>
                 <MudTd DataLabel="Ação">
                     <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Dark"
@@ -103,9 +103,9 @@
                 <div class="detail-grid">
                     <span><small>Data</small>@_selecionada.Data.ToString("dd/MM/yyyy")</span>
                     <span><small>Conta</small>@_selecionada.ContaNome</span>
-                    <span><small>Contexto</small>@_selecionada.Contexto</span>
-                    <span><small>Pessoa</small>@_selecionada.Pessoa</span>
-                    <span><small>Natureza</small>@_selecionada.Natureza</span>
+                    <span><small>Contexto</small>@_selecionada.Contexto.Rotulo()</span>
+                    <span><small>Pessoa</small>@_selecionada.Pessoa.Rotulo()</span>
+                    <span><small>Natureza</small>@_selecionada.Natureza.Rotulo()</span>
                     <span><small>Valor</small>@Formatar(_selecionada.Valor)</span>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(_selecionada.Observacao))
@@ -239,7 +239,12 @@
         _selecionada = transacao;
 
     private static string ValorClasse(TransacaoResponse transacao) =>
-        transacao.Natureza is NaturezaTransacao.Despesa ? "negative" : "positive";
+        transacao.Natureza switch
+        {
+            NaturezaTransacao.Receita => "positive",
+            NaturezaTransacao.Despesa => "negative",
+            _ => "valor-neutro"
+        };
 
     private static string Formatar(decimal valor) =>
         valor.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
