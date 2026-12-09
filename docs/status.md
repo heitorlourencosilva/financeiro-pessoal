@@ -43,6 +43,27 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
 - 2026-12-09 — Fila de revisão busca a sugestão (regra automática ou histórico) ao abrir o painel e pré-preenche
   categoria/contexto/pessoa, com aviso da origem; nada é salvo sem confirmação (D-021).
 - 2026-12-09 — Edição de transação (`/transacoes/{id}/editar`) a partir da listagem; categoria fica com a classificação.
+- 2026-12-09 — Fila de revisão: painel de classificação virou folha lateral fixa à direita (diálogo com fundo
+  escurecido; fecha com Esc — que antes fecha a lista de um select aberto — ou clique no fundo; foco preso no painel,
+  volta ao "Classificar" da linha ao fechar ou ao título se a linha saiu da fila; linha selecionada destacada).
+  Campo "Nova tag" deixou de ser obrigatório.
+- 2026-12-09 — Tema MudBlazor com a paleta do app (`MainLayout`: primária verde `#1f5b43`, secundária neutra
+  `#657068` — subtítulos deixaram de sair em rosa e o ativo do menu em roxo); link ativo do menu legível no fundo
+  escuro; "Transações" só fica ativo na própria rota; toda página tem um único `<h1>` (visual h4), sem contorno do
+  foco programático do `FocusOnNavigate`.
+- 2026-12-09 — Classificação permite corrigir a natureza (D-024): `PUT /classificar` aceita `natureza` opcional;
+  fila de revisão mostra a coluna Natureza e o painel tem o select Natureza pré-preenchido. Transferências e
+  investimentos seguem na fila. Datas futuras são aceitas (D-025).
+- 2026-12-09 — Rótulos pt-BR para enums na UI (`Components/Rotulos.cs`: "Conta corrente", "Transferência",
+  "Cônjuge"…) em tabelas e selects (o valor enviado à API continua o nome do enum); na listagem de transações,
+  valores de Transferência/Investimento ficam com cor neutra (D-001/D-003).
+- 2026-12-09 — Filtros no celular (≤960px): campos da `.filter-strip` não crescem mais 150px de altura em coluna
+  (Transações e relatórios); verificado no navegador (correção só de CSS, sem teste bUnit possível).
+- 2026-12-09 — Composição abre com os últimos 30 dias (como Fluxo e Transações) e os quadros Receitas/Despesas
+  ocupam a largura total em duas colunas (`.composicao-grid`). "Por conta" segue sem período padrão (saldo do
+  período inteiro).
+- 2026-12-09 — Categorias em ordem hierárquica: cada categoria raiz (alfabética, pt-BR) seguida das suas
+  subcategorias, com recuo e traço (`.categoria-filha`); subcategorias sem o pai na lista vão ao final.
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
 - Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; não há como reativar regra inativa
@@ -54,6 +75,20 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   formulário duplicado com `NovaTransacao.razor` (extrair `TransacaoForm`); testes com asserção condicional e sem
   cobertura de 500 na carga, valor ≤ 0 e duplo clique.
 - Testes de componente: helpers de MudSelect/popover repetidos entre classes (extrair base comum).
+- Painel da revisão: linha selecionada sem `aria-current` (MudTable só oferece `RowClassFunc`); título da página é
+  `<h4>` manual com classes do MudText (precisa de `@ref`/`tabindex`); teste de retorno de foco só garante que o
+  alvo não é o painel; falta teste de "fechar e reabrir" em sequência.
+- Tema: cores duplicadas em `MainLayout` (C#) e `app.css` (`--finance-*`); `Tertiary #bd654f` não serve para texto
+  (3,97:1); secundária `#657068` sobre o fundo tem pouca folga (4,66:1); hover dos links do menu usa o mesmo fundo
+  do ativo (diferença só pelo indicador); `/transacoes/{id}/editar` não acende item no menu.
+- Natureza na classificação: sugestão não é recarregada ao trocar a natureza no painel (só ao reabrir); não há
+  registro de que a natureza foi corrigida (auditoria); sem aviso de que a troca altera relatórios.
+- Rótulos: lambda `ToStringFunc` com `Enum.TryParse` repetida em ~12 selects (extrair helper em `Rotulos`, com
+  `Enum.IsDefined`).
+- Categorias: sem teste para ciclo (A↔B) e neto (A→B→C) na ordenação (hoje caem no final, sem perder linha);
+  órfãs também recebem recuo; hierarquia só visual (a coluna "Categoria pai" informa leitores de tela);
+  comparador pt-BR criado a cada carga.
+- Relatórios: cálculo do período padrão repetido em Composição/Fluxo/Comparação; `DateTime.Today` usa o fuso do servidor.
 
 ### Testes
 - Domínio, integração (inclui regras de classificação, com Docker), bUnit dos componentes e configuração (`LaunchSettingsTests`).
