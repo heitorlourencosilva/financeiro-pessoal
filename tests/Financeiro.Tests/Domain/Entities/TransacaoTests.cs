@@ -322,4 +322,40 @@ public class TransacaoTests
         Assert.Equal("Mercado", transacao.DescricaoOriginal);
         Assert.Equal(DescricaoNormalizador.Normalizar("Mercado"), transacao.DescricaoNormalizada);
     }
+
+    // ---------- D-024: natureza corrigível na classificação ----------
+
+    [Fact]
+    public void Classificar_ComNaturezaInformada_AlteraANatureza()
+    {
+        var t = CriarTransacao(NaturezaTransacao.Transferencia);
+
+        t.Classificar(new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu, natureza: NaturezaTransacao.Despesa);
+
+        t.Natureza.Should().Be(NaturezaTransacao.Despesa);
+        t.Classificada.Should().BeTrue();
+        t.SinalFluxo().Should().Be(-1);
+    }
+
+    [Fact]
+    public void Classificar_SemNatureza_MantemANaturezaAtual()
+    {
+        var t = CriarTransacao(NaturezaTransacao.Transferencia);
+
+        t.Classificar(new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu);
+
+        t.Natureza.Should().Be(NaturezaTransacao.Transferencia);
+    }
+
+    [Fact]
+    public void Classificar_NaturezaForaDoEnum_LancaExcecaoENaoAlteraEstado()
+    {
+        var t = CriarTransacao(NaturezaTransacao.Transferencia);
+
+        var act = () => t.Classificar(new Categoria("Alimentação"), Contexto.Pessoal, Pessoa.Eu, natureza: (NaturezaTransacao)99);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+        t.Natureza.Should().Be(NaturezaTransacao.Transferencia);
+        t.Classificada.Should().BeFalse();
+    }
 }

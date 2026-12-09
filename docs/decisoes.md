@@ -28,3 +28,5 @@
 | D-021 | 2026-11-20 | Regras automáticas de classificação com prioridade e correspondência por limites de termos normalizados; histórico serve como sugestão, não classificação automática |
 | D-022 | 2026-12-08 | Fluxo dos subagentes é testes primeiro: `testador` escreve os testes → `programador` implementa → `testador` valida → `qualidade` revisa |
 | D-023 | 2026-12-09 | Transação é excluída de vez (`DELETE /api/transacoes/{Id}`, hard delete, sem soft delete); o vínculo com Tags é removido e as Tags permanecem. Frontend exige confirmação na listagem e na fila de revisão |
+| D-024 | 2026-12-09 | Transferências e investimentos permanecem na fila de revisão e são classificados como qualquer transação. Na classificação o usuário pode corrigir a natureza (ex.: um "TRANSF" importado pode ser pagamento a uma pessoa → Despesa, recebimento → Receita, depósito/aplicação → Transferência/Investimento). Continuam fora de regras automáticas e sugestões (D-021) |
+| D-025 | 2026-12-09 | Transações com data futura são aceitas (sem bloqueio); rever se causar problema |

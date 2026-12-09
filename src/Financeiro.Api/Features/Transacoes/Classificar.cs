@@ -58,7 +58,7 @@ public class Classificar : Endpoint<Classificar.FeatureRequest, TransacaoRespons
             return;
         }
 
-        transacao.Classificar(categoria, request.Contexto, request.Pessoa, tags);
+        transacao.Classificar(categoria, request.Contexto, request.Pessoa, tags, request.Natureza);
 
         await _context.SaveChangesAsync(ct);
 
@@ -69,7 +69,8 @@ public class Classificar : Endpoint<Classificar.FeatureRequest, TransacaoRespons
         Guid CategoriaId,
         Contexto Contexto,
         Pessoa Pessoa,
-        List<Guid>? TagIds = null);
+        List<Guid>? TagIds = null,
+        NaturezaTransacao? Natureza = null);
 }
 
 public class ClassificarValidator : Validator<Classificar.FeatureRequest>
@@ -84,5 +85,8 @@ public class ClassificarValidator : Validator<Classificar.FeatureRequest>
 
         RuleFor(r => r.Pessoa)
             .IsInEnum().WithMessage("A pessoa é inválida.");
+
+        RuleFor(r => r.Natureza)
+            .IsInEnum().When(r => r.Natureza is not null).WithMessage("A natureza é inválida.");
     }
 }

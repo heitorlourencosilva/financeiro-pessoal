@@ -80,10 +80,16 @@ public sealed class Transacao
         Categoria categoria,
         Contexto contexto,
         Pessoa pessoa,
-        IEnumerable<Tag>? tags = null)
+        IEnumerable<Tag>? tags = null,
+        NaturezaTransacao? natureza = null)
     {
         if (categoria is null)
             throw new ArgumentNullException(nameof(categoria));
+        if (natureza is { } n && !Enum.IsDefined(n))
+            throw new ArgumentOutOfRangeException(nameof(natureza), natureza, "Natureza inválida.");
+
+        if (natureza is { } nova)
+            Natureza = nova;
 
         Categoria = categoria;
         CategoriaId = categoria.Id;

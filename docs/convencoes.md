@@ -26,7 +26,8 @@
 - Adicionar orçamento, metas, posição de investimento ou multiusuário.
 - Trocar a stack ou usar frontend JS (Angular, React…).
 - Colocar saldo como propriedade de entidade.
-- Classificar transferência como receita ou despesa.
+- Contar transferência como receita ou despesa: enquanto a natureza for Transferencia/Investimento ela é neutra.
+  A natureza só muda por correção explícita do usuário na classificação (D-024).
 - Criar tabela para Contexto/Pessoa no MVP.
 - Pular testes para "ir mais rápido".
 
