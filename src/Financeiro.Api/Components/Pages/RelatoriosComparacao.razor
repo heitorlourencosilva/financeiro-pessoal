@@ -96,6 +96,18 @@
             return;
         }
 
+        if (Periodos.ValidarIntervalo(aInicio, aFim) is not null)
+        {
+            _erro = "No período A, a data inicial deve ser igual ou anterior à data final.";
+            return;
+        }
+
+        if (Periodos.ValidarIntervalo(bInicio, bFim) is not null)
+        {
+            _erro = "No período B, a data inicial deve ser igual ou anterior à data final.";
+            return;
+        }
+
         _carregando = true;
         _erro = null;
         try

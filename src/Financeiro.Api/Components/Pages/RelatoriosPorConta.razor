@@ -98,10 +98,14 @@
 
     protected override async Task OnInitializedAsync() => await CarregarAsync();
 
+    private static DateOnly? ParseData(string? v) => DateOnly.TryParse(v, out var d) ? d : null;
+
     private async Task CarregarAsync()
     {
+        _erro = Periodos.ValidarIntervalo(ParseData(_dataInicio), ParseData(_dataFim));
+        if (_erro is not null) return;
+
         _carregando = true;
-        _erro = null;
 
         try
         {

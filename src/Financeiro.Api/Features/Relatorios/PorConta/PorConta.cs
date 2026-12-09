@@ -19,6 +19,9 @@ public class PorConta : Endpoint<RelatorioPorContaRequest, RelatorioPorContaResp
 
     public override async Task HandleAsync(RelatorioPorContaRequest req, CancellationToken ct)
     {
+        if (req.DataInicio.HasValue && req.DataFim.HasValue && req.DataInicio.Value > req.DataFim.Value)
+            ThrowError("dataInicio não pode ser maior que dataFim.");
+
         // 1. Contas ativas (relatório lista todas, inclusive sem movimento no período)
         var contas = await _context.Contas
             .Where(c => c.Ativa)

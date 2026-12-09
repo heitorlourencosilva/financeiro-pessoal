@@ -74,8 +74,13 @@ Nenhuma implementação funcional definida. Continuar pelas pendências de decis
   do FastEndpoints, objeto, `detail`, `title`) substitui 6 cópias. Formato: "{padrão}. {mensagens}" ou
   "{padrão} (HTTP n)." — nunca o corpo bruto. Nova transação, classificar/excluir na Revisão e excluir em
   Transações passaram a mostrar a mensagem da API.
+- 2026-12-09 — Período invertido (início > fim): Composição, Por conta e `GET /api/transacoes` devolviam zeros;
+  agora 400 como Fluxo/Comparação. As telas avisam antes de chamar a API (`Components/Periodos.cs`, que também
+  centraliza o período padrão de 30 dias).
 
 ### Pendências da revisão (2026-12-09, não bloqueantes)
+- Período: `ParseData` repetido em Composição, Por conta e Transações, e a checagem início > fim repetida em
+  4 endpoints; `DateOnly.TryParse` depende da cultura (o valor vem em `yyyy-MM-dd`).
 - Valor: sem `CascadeMode.Stop`, um valor como -0,001 recebe duas mensagens (maior que zero + casas decimais).
 - Regras: limpar `_erro` ao recarregar; `aria-label` por linha na edição inline; não há como reativar regra inativa
   (confirmar se é intencional).

@@ -20,6 +20,9 @@ public class Listar : Endpoint<FiltrosTransacoesRequest, TransacaoResponse[]>
 
     public override async Task HandleAsync(FiltrosTransacoesRequest req, CancellationToken ct)
     {
+        if (req.DataInicio.HasValue && req.DataFim.HasValue && req.DataInicio.Value > req.DataFim.Value)
+            ThrowError("dataInicio não pode ser maior que dataFim.");
+
         var query = _context.Transacoes
             .Include(t => t.Conta)
             .Include(t => t.Categoria)

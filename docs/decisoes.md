@@ -30,3 +30,6 @@
 | D-023 | 2026-12-09 | Transação é excluída de vez (`DELETE /api/transacoes/{Id}`, hard delete, sem soft delete); o vínculo com Tags é removido e as Tags permanecem. Frontend exige confirmação na listagem e na fila de revisão |
 | D-024 | 2026-12-09 | Transferências e investimentos permanecem na fila de revisão e são classificados como qualquer transação. Na classificação o usuário pode corrigir a natureza (ex.: um "TRANSF" importado pode ser pagamento a uma pessoa → Despesa, recebimento → Receita, depósito/aplicação → Transferência/Investimento). Continuam fora de regras automáticas e sugestões (D-021) |
 | D-025 | 2026-12-09 | Transações com data futura são aceitas (sem bloqueio); rever se causar problema |
+| D-026 | 2026-12-09 | Sugestão por histórico (D-021) também vale para descrição de um termo só quando for idêntica a uma já classificada (ex.: "DROGASIL"); termos genéricos (PIX, TED, DOC, TRANSF, BOLETO) continuam sem sugestão |
+| D-027 | 2026-12-09 | A listagem de Transações é paginada com 50 itens por página |
+| D-028 | 2026-12-09 | O extrato do Itaú chega como `.txt` (mesmo conteúdo do CSV, sem linha de cabeçalho); a importação aceita `.csv` e `.txt` |

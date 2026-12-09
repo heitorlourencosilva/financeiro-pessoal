@@ -19,6 +19,9 @@ public class Composicao : Endpoint<ComposicaoRequest, ComposicaoResponse>
 
     public override async Task HandleAsync(ComposicaoRequest req, CancellationToken ct)
     {
+        if (req.DataInicio.HasValue && req.DataFim.HasValue && req.DataInicio.Value > req.DataFim.Value)
+            ThrowError("dataInicio não pode ser maior que dataFim.");
+
         var query = _context.Transacoes
             .Where(t => t.Natureza == NaturezaTransacao.Receita
                      || t.Natureza == NaturezaTransacao.Despesa);

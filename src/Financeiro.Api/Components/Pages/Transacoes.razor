@@ -134,9 +134,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var hoje = DateOnly.FromDateTime(DateTime.Today);
-        _inicio = hoje.AddDays(-29).ToString("yyyy-MM-dd");
-        _fim = hoje.ToString("yyyy-MM-dd");
+        var (inicio, fim) = Periodos.Ultimos30Dias(DateOnly.FromDateTime(DateTime.Today));
+        _inicio = inicio.ToString("yyyy-MM-dd");
+        _fim = fim.ToString("yyyy-MM-dd");
         await CarregarOpcoesAsync();
         await CarregarAsync();
     }
@@ -156,11 +156,17 @@
         }
     }
 
+    private static DateOnly? ParseData(string? v) => DateOnly.TryParse(v, out var d) ? d : null;
+
     private async Task CarregarAsync()
     {
-        _carregando = true;
         _erro = null;
         _selecionada = null;
+
+        _erro = Periodos.ValidarIntervalo(ParseData(_inicio), ParseData(_fim));
+        if (_erro is not null) return;
+
+        _carregando = true;
 
         try
         {
